@@ -77,17 +77,31 @@ class SaleController extends Controller
 
     public function create(): Response
     {
+        $products = Product::query()
+            ->with('category:id,name')
+            ->orderBy('name')
+            ->get(['id', 'category_id', 'code', 'name', 'unit', 'stock', 'selling_price', 'photo'])
+            ->map(fn (Product $p) => [
+                'id' => $p->id,
+                'category_id' => $p->category_id,
+                'category' => $p->category?->name ?? 'Lainnya',
+                'code' => $p->code,
+                'name' => $p->name,
+                'unit' => $p->unit,
+                'stock' => $p->stock,
+                'selling_price' => (float) $p->selling_price,
+                'photo_url' => $p->photo_url,
+            ]);
+
+        $categories = $products
+            ->pluck('category', 'category_id')
+            ->filter()
+            ->map(fn (string $name, $id) => ['id' => $id, 'name' => $name])
+            ->values();
+
         return Inertia::render('Sales/Create', [
-            'products' => Product::orderBy('name')
-                ->get(['id', 'code', 'name', 'unit', 'stock', 'selling_price'])
-                ->map(fn (Product $p) => [
-                    'id' => $p->id,
-                    'code' => $p->code,
-                    'name' => $p->name,
-                    'unit' => $p->unit,
-                    'stock' => $p->stock,
-                    'selling_price' => (float) $p->selling_price,
-                ]),
+            'products' => $products,
+            'categories' => $categories,
         ]);
     }
 
@@ -106,9 +120,18 @@ class SaleController extends Controller
     public function show(Request $request, Sale $sale): Response
     {
         $sale->load(['user:id,name', 'details.product']);
+        $store = $request->user()->store;
+        $settings = $store ? $store->resolvedSettings() : [];
 
         return Inertia::render('Sales/Show', [
-            'store' => ['name' => $request->user()->store?->name],
+            'store' => [
+                'name' => $store?->name,
+                'app_name' => $store?->app_name ?: config('app.name', 'STOKARA'),
+                'phone' => $store?->phone,
+                'address' => $store?->address,
+                'logo_url' => $store?->logo_url,
+                'receipt_footer' => $settings['receipt_footer'] ?? 'Terima kasih atas kunjungan Anda.',
+            ],
             'sale' => [
                 'id' => $sale->id,
                 'invoice_number' => $sale->invoice_number,

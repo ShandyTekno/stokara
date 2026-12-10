@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Product;
 use App\Models\Store;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -61,6 +62,40 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
+            'stockAlerts' => fn () => $user ? $this->stockAlerts() : null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function stockAlerts(): array
+    {
+        $lowCount = Product::lowStock()->count();
+        $outCount = Product::outOfStock()->count();
+
+        $items = Product::query()
+            ->whereColumn('stock', '<=', 'min_stock')
+            ->orderBy('stock')
+            ->orderBy('name')
+            ->limit(6)
+            ->get(['id', 'code', 'name', 'stock', 'min_stock', 'unit'])
+            ->map(fn (Product $p) => [
+                'id' => $p->id,
+                'code' => $p->code,
+                'name' => $p->name,
+                'stock' => $p->stock,
+                'min_stock' => $p->min_stock,
+                'unit' => $p->unit,
+                'status' => $p->stock_status->value,
+            ])
+            ->all();
+
+        return [
+            'count' => $lowCount + $outCount,
+            'low_stock' => $lowCount,
+            'out_of_stock' => $outCount,
+            'items' => $items,
         ];
     }
 }

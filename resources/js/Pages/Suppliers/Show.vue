@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import BackButton from '@/Components/BackButton.vue';
 import Pagination from '@/Components/Pagination.vue';
 import StockBadge from '@/Components/StockBadge.vue';
 import { formatNumber, formatRupiah } from '@/utils/format';
@@ -23,9 +24,12 @@ const tabClass = (active) =>
         </template>
 
         <div class="mx-auto max-w-4xl space-y-6">
-            <div class="flex items-center justify-between">
-                <Link :href="route('suppliers.index')" class="text-sm text-blue-800 hover:underline">← Kembali ke daftar</Link>
-                <Link :href="route('suppliers.edit', supplier.id)" class="rounded-md bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <BackButton :href="route('suppliers.index')" label="Kembali ke Pemasok" />
+                <Link
+                    :href="route('suppliers.edit', supplier.id)"
+                    class="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-500/20 transition hover:from-blue-800 hover:to-indigo-800 active:scale-[0.98]"
+                >
                     Ubah Pemasok
                 </Link>
             </div>

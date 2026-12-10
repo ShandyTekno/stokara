@@ -16,18 +16,20 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        $store = Store::factory()->create(['name' => 'Toko Sembako Demo']);
+        $store = Store::factory()->create(['name' => 'Toko Sembako Stokara']);
 
         User::factory()->create([
             'store_id' => $store->id,
-            'name' => 'Pemilik Demo',
-            'email' => 'admin@stokara.test',
+            'name' => 'Pemilik Toko',
+            'email' => 'admin@stokara.com',
+            'password' => 'admin123',
         ]);
 
         User::factory()->karyawan()->create([
             'store_id' => $store->id,
-            'name' => 'Karyawan Demo',
-            'email' => 'karyawan@stokara.test',
+            'name' => 'Kasir Toko',
+            'email' => 'karyawan@stokara.com',
+            'password' => 'karyawan123',
         ]);
 
         $this->call(DemoCatalogSeeder::class);

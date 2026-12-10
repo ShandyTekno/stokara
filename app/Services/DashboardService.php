@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\SaleDetail;
 use App\Models\StockMovement;
 use Carbon\Carbon;
 
@@ -23,6 +24,24 @@ class DashboardService
     private function stats(): array
     {
         $today = today()->toDateString();
+        $monthStart = today()->subDays(29)->startOfDay();
+
+        $todaySales = (float) Sale::whereDate('sold_at', $today)->sum('total_amount');
+        $monthSales = (float) Sale::where('sold_at', '>=', $monthStart)->sum('total_amount');
+
+        $todayProfit = (float) SaleDetail::query()
+            ->join('products', 'products.id', '=', 'sale_details.product_id')
+            ->whereIn('sale_details.sale_id', Sale::whereDate('sold_at', $today)->select('id'))
+            ->selectRaw('COALESCE(SUM((sale_details.unit_price - products.purchase_price) * sale_details.quantity), 0) as profit')
+            ->value('profit');
+
+        $monthProfit = (float) SaleDetail::query()
+            ->join('products', 'products.id', '=', 'sale_details.product_id')
+            ->whereIn('sale_details.sale_id', Sale::where('sold_at', '>=', $monthStart)->select('id'))
+            ->selectRaw('COALESCE(SUM((sale_details.unit_price - products.purchase_price) * sale_details.quantity), 0) as profit')
+            ->value('profit');
+
+        $todayMargin = $todaySales > 0 ? round(($todayProfit / $todaySales) * 100, 1) : 0.0;
 
         return [
             'total_products' => Product::count(),
@@ -30,7 +49,11 @@ class DashboardService
             'low_stock_count' => Product::lowStock()->count(),
             'out_of_stock_count' => Product::outOfStock()->count(),
             'today_transactions' => Sale::whereDate('sold_at', $today)->count(),
-            'today_sales' => (float) Sale::whereDate('sold_at', $today)->sum('total_amount'),
+            'today_sales' => $todaySales,
+            'today_profit' => $todayProfit,
+            'today_margin' => $todayMargin,
+            'month_sales' => $monthSales,
+            'month_profit' => $monthProfit,
         ];
     }
 

@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import BackButton from '@/Components/BackButton.vue';
 import { formatNumber } from '@/utils/format';
 
 defineProps({ stockOut: Object });
@@ -15,9 +16,12 @@ defineProps({ stockOut: Object });
         </template>
 
         <div class="mx-auto max-w-3xl space-y-6">
-            <div class="flex items-center justify-between">
-                <Link :href="route('stock-outs.index')" class="text-sm text-blue-800 hover:underline">← Kembali ke daftar</Link>
-                <Link :href="route('stock-outs.create')" class="rounded-md bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <BackButton :href="route('stock-outs.index')" label="Kembali ke Barang Keluar" />
+                <Link
+                    :href="route('stock-outs.create')"
+                    class="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-500/20 transition hover:from-blue-800 hover:to-indigo-800 active:scale-[0.98]"
+                >
                     + Catat Lagi
                 </Link>
             </div>

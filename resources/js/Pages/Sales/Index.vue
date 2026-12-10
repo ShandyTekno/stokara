@@ -77,6 +77,9 @@ const field =
                             <option value="">Semua Metode</option>
                             <option value="tunai">Tunai</option>
                             <option value="qris">QRIS</option>
+                            <option value="transfer">Transfer Bank</option>
+                            <option value="debit">Kartu Debit</option>
+                            <option value="ewallet">E-Wallet</option>
                         </select>
                     </div>
                     <button

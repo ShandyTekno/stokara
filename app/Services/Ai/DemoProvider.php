@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
  */
 class DemoProvider implements AiProvider
 {
-    public const LABEL = '[SIMULASI] Jawaban ini dibuat oleh mode demo dari data toko Anda dengan aturan sederhana. Ini bukan AI sungguhan.';
+    public const LABEL = '[SIMULASI] Analisis otomatis dari data toko Anda dengan aturan sederhana (bukan AI sungguhan).';
     public const FOOTER = 'Untuk mengaktifkan AI sungguhan, isi GEMINI_API_KEY di file .env lalu jalankan php artisan config:clear.';
 
     public function reply(string $system, array $messages, array $context): AiReply
@@ -199,7 +199,7 @@ class DemoProvider implements AiProvider
     private function help(): string
     {
         return implode("\n", [
-            'Saya belum mengenali pertanyaan itu. Di mode demo, saya hanya bisa menjawab topik berikut dari data toko Anda:',
+            'Saya belum mengenali pertanyaan itu. Saat ini saya dapat membantu menjawab topik berikut dari data toko Anda:',
             '- Barang yang stoknya hampir habis',
             '- Produk terlaris',
             '- Barang yang jarang terjual',

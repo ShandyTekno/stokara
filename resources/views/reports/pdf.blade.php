@@ -11,19 +11,19 @@
         .meta { margin: 3px 0 0; }
         .muted { color: #6b7280; }
         table.summary { width: 100%; border-collapse: collapse; margin: 12px 0; }
-        table.summary td { border: 1px solid #e5e7eb; padding: 5px 8px; width: 33.33%; vertical-align: top; }
-        .label { color: #6b7280; font-size: 8px; }
-        .value { font-size: 11px; font-weight: bold; color: #1e3a8a; }
-        table.data { width: 100%; border-collapse: collapse; }
+        table.summary td { border: 1px solid #cbd5e1; background: #f8fafc; padding: 7px 10px; width: 33.33%; vertical-align: middle; text-align: center; }
+        .label { color: #64748b; font-size: 8px; text-transform: uppercase; letter-spacing: 0.3px; }
+        .value { margin-top: 2px; font-size: 11.5px; font-weight: bold; color: #1e3a8a; }
+        table.data { width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; }
         table.data thead { display: table-header-group; }
-        table.data th { background: #1e3a8a; color: #ffffff; text-align: left; padding: 5px 6px; font-size: 8.5px; }
-        table.data td { border-bottom: 1px solid #e5e7eb; padding: 4px 6px; vertical-align: top; }
+        table.data th { background: #1e3a8a; color: #ffffff; text-align: center; vertical-align: middle; padding: 7px 6px; font-size: 8.5px; font-weight: bold; border: 1px solid #1e3a8a; }
+        table.data td { border: 1px solid #e2e8f0; padding: 6px 6px; text-align: center; vertical-align: middle; }
+        table.data tbody tr:nth-child(even) td { background: #f8fafc; }
         table.data tr { page-break-inside: avoid; }
-        .r { text-align: right; }
         .aman { color: #15803d; font-weight: bold; }
         .menipis { color: #a16207; font-weight: bold; }
         .habis { color: #b91c1c; font-weight: bold; }
-        .note { margin: 3px 0 0; color: #6b7280; font-size: 8px; }
+        .note { margin: 5px 0 0; color: #64748b; font-size: 8px; }
     </style>
 </head>
 <body>
@@ -51,7 +51,7 @@
         <thead>
             <tr>
                 @foreach ($report['columns'] as $col)
-                    <th class="{{ in_array($col['type'], ['money', 'number'], true) ? 'r' : '' }}">{{ $col['label'] }}</th>
+                    <th>{{ $col['label'] }}</th>
                 @endforeach
             </tr>
         </thead>
@@ -60,7 +60,7 @@
                 <tr>
                     @foreach ($report['columns'] as $col)
                         @php($value = $row[$col['key']] ?? null)
-                        <td class="{{ in_array($col['type'], ['money', 'number'], true) ? 'r' : '' }} {{ $col['type'] === 'status' ? $value : '' }}">
+                        <td class="{{ $col['type'] === 'status' ? $value : '' }}">
                             {{ ReportFormatter::display($value, $col['type']) }}
                         </td>
                     @endforeach

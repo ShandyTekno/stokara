@@ -262,6 +262,61 @@ class StockService
         });
     }
 
+    /**
+     * Menyesuaikan stok sistem agar sesuai dengan stok fisik (Stock Opname).
+     *
+     * @param  array{notes?: ?string, items: array<int, array{product_id: int, actual_stock: int}>}  $data
+     */
+    public function recordOpname(array $data, User $user): int
+    {
+        return DB::transaction(function () use ($data, $user) {
+            $storeId = $user->store_id;
+            $products = $this->lockProducts($data['items'], $storeId);
+            $noteBase = trim((string) ($data['notes'] ?? ''));
+            $adjusted = 0;
+
+            foreach ($data['items'] as $item) {
+                /** @var Product $product */
+                $product = $products[(int) $item['product_id']];
+                $actual = (int) $item['actual_stock'];
+                $before = (int) $product->stock;
+                $diff = $actual - $before;
+
+                if ($diff === 0) {
+                    continue;
+                }
+
+                $product->stock = $actual;
+                $product->save();
+
+                $note = $noteBase !== ''
+                    ? "Stock Opname: {$noteBase}"
+                    : 'Penyesuaian stok fisik (Stock Opname)';
+
+                $this->recordMovement(
+                    $product,
+                    $user,
+                    StockMovementType::Adjustment,
+                    $diff,
+                    $before,
+                    $actual,
+                    $product,
+                    $note,
+                );
+
+                $adjusted++;
+            }
+
+            if ($adjusted === 0) {
+                throw ValidationException::withMessages([
+                    'items' => 'Tidak ada selisih stok yang perlu disesuaikan.',
+                ]);
+            }
+
+            return $adjusted;
+        });
+    }
+
     /** Kunci baris toko agar penomoran transaksi tidak bisa kembar. Selalu dipanggil sebelum lockProducts. */
     private function lockStore(int $storeId): void
     {

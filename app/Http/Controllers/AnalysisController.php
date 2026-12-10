@@ -11,6 +11,7 @@ use App\Services\StockAnalysisService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -54,7 +55,8 @@ class AnalysisController extends Controller
             'risk' => $limited($result['risk']),
             'slow' => $limited($result['slow']),
             'screenRows' => self::SCREEN_ROWS,
-            'explanation' => session('analysis_explanation'),
+            'explanation' => session('analysis_explanation')
+                ?? Cache::get($this->explanationCacheKey($request->user()->store_id)),
         ]);
     }
 
@@ -101,12 +103,24 @@ class AnalysisController extends Controller
             RateLimiter::hit($dailyKey, 86400);
         }
 
-        return back()->with('analysis_explanation', [
+        $payload = [
             'text' => $reply->text,
             'is_simulation' => $reply->isSimulation,
             'model' => $reply->meta['model'] ?? null,
             'generated_at' => now()->format('d/m/Y H:i'),
-        ]);
+            'period' => $params['period'],
+            'cover' => $params['cover'],
+            'category_name' => $result['data']['category_name'] ?? null,
+        ];
+
+        Cache::put($this->explanationCacheKey($user->store_id), $payload, now()->addDays(30));
+
+        return back()->with('analysis_explanation', $payload);
+    }
+
+    private function explanationCacheKey(int $storeId): string
+    {
+        return "analysis_explanation:store:{$storeId}";
     }
 
     public function pdf(Request $request, StockAnalysisService $analysis): SymfonyResponse

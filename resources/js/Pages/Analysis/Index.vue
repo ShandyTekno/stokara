@@ -309,18 +309,18 @@ const field =
             </section>
 
             <!-- Penjelasan AI -->
-            <section class="rounded-xl bg-white p-5 shadow-sm">
+            <section class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                        <h3 class="font-semibold text-blue-900">Penjelasan dengan bahasa sederhana</h3>
-                        <p class="text-sm text-gray-500">
-                            AI hanya menjelaskan hasil perhitungan di atas. Angkanya tidak dihitung oleh AI.
+                        <h3 class="text-base font-bold text-slate-900">Ringkasan &amp; Saran AI</h3>
+                        <p class="mt-0.5 text-sm text-slate-500">
+                            AI merangkum hasil perhitungan stok dan tren penjualan di atas menjadi rekomendasi pengadaan yang mudah dipahami.
                         </p>
                     </div>
                     <button
                         type="button"
                         :disabled="explainForm.processing"
-                        class="inline-flex items-center gap-2 rounded-md bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                        class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-500/20 transition hover:from-blue-800 hover:to-indigo-800 active:scale-[0.98] disabled:opacity-50"
                         @click="explain"
                     >
                         <svg
@@ -333,34 +333,35 @@ const field =
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                         </svg>
-                        <span>{{ explainForm.processing ? 'Menyusun penjelasan…' : explanation ? 'Buat ulang penjelasan' : 'Jelaskan hasil analisis' }}</span>
+                        <span>{{ explainForm.processing ? 'Menganalisis…' : explanation ? 'Analisis Ulang' : 'Jelaskan Hasil Analisis' }}</span>
                     </button>
                 </div>
 
                 <InputError class="mt-3" :message="explainForm.errors.explain" />
 
-                <div v-if="explanation" class="mt-4 rounded-lg border bg-gray-50 p-4 text-sm text-gray-900">
-                    <span
-                        v-if="explanation.is_simulation"
-                        class="mb-2 inline-block rounded bg-yellow-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-yellow-800"
-                    >
-                        Simulasi
-                    </span>
+                <div v-if="explanation" class="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/80 p-5 text-sm text-slate-800">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-2.5">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700">
+                            <span class="h-2 w-2 rounded-full bg-emerald-500" />
+                            Hasil Analisis Tersimpan
+                        </span>
+                        <span class="text-[11px] text-slate-500">
+                            {{ explanation.generated_at }}
+                            <template v-if="explanation.period"> · Periode {{ explanation.period }} hari</template>
+                            <template v-if="explanation.cover"> · Cakupan {{ explanation.cover }} hari</template>
+                            <template v-if="explanation.category_name"> · {{ explanation.category_name }}</template>
+                            <template v-if="explanation.model"> · {{ explanation.model }}</template>
+                        </span>
+                    </div>
                     <ChatMessageContent :text="explanation.text" />
-                    <p class="mt-2 text-[10px] text-gray-400">
-                        {{ explanation.generated_at }}<template v-if="explanation.model"> · {{ explanation.model }}</template>
-                    </p>
                 </div>
 
-                <p class="mt-3 text-xs text-gray-500">
+                <p class="mt-3 text-xs text-slate-500">
                     <template v-if="mode === 'live'">
-                        Untuk menyusun penjelasan, ringkasan hasil analisis (nama barang, stok, dan angka penjualan) dikirim
-                        ke Google Gemini. Email dan kata sandi tidak dikirim. AI bisa keliru, jadi cek angka penting pada tabel
-                        di atas. Penjelasan tidak disimpan dan hilang saat halaman dipindah.
+                        Ringkasan disusun oleh Google Gemini berdasarkan data stok dan penjualan aktual toko Anda, dan otomatis tersimpan agar tetap tampil saat berpindah halaman. Klik <strong>Analisis Ulang</strong> kapan saja untuk memperbarui hasil.
                     </template>
                     <template v-else>
-                        Mode demo: penjelasan berupa <strong>simulasi</strong> yang dibuat di server Anda dan tidak mengirim
-                        data ke pihak luar. Isi <code>GEMINI_API_KEY</code> di <code>.env</code> untuk penjelasan AI sungguhan.
+                        Ringkasan disusun dari data stok dan riwayat penjualan aktual toko Anda, dan otomatis tersimpan agar tetap tampil saat berpindah halaman. Klik <strong>Analisis Ulang</strong> kapan saja untuk memperbarui hasil.
                     </template>
                 </p>
             </section>

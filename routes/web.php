@@ -12,6 +12,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StockInController;
+use App\Http\Controllers\StockOpnameController;
 use App\Http\Controllers\StockOutController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UserController;
@@ -106,6 +107,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/pengaturan', [SettingController::class, 'edit'])->name('settings.edit');
         Route::post('/pengaturan', [SettingController::class, 'update'])->name('settings.update');
         Route::post('/pengaturan/reset', [SettingController::class, 'reset'])->name('settings.reset');
+
+        // Stock Opname (penyesuaian stok fisik)
+        Route::get('/stock-opname', [StockOpnameController::class, 'index'])->name('stock-opnames.index');
+        Route::post('/stock-opname', [StockOpnameController::class, 'store'])->name('stock-opnames.store');
     });
 
     Route::get('/barang/{product}', [ProductController::class, 'show'])->name('products.show');

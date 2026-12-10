@@ -38,7 +38,7 @@ const movementDatasets = computed(() => [
 
         <div class="space-y-6">
             <!-- Stat Cards Grid -->
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard title="Total jenis barang" :value="formatNumber(stats.total_products)" tone="blue" />
                 <StatCard
                     title="Total stok tersedia"
@@ -49,7 +49,19 @@ const movementDatasets = computed(() => [
                 <StatCard title="Barang hampir habis" :value="formatNumber(stats.low_stock_count)" tone="yellow" />
                 <StatCard title="Barang habis" :value="formatNumber(stats.out_of_stock_count)" tone="red" />
                 <StatCard title="Transaksi hari ini" :value="formatNumber(stats.today_transactions)" tone="blue" />
-                <StatCard title="Penjualan hari ini" :value="formatRupiah(stats.today_sales)" tone="blue" />
+                <StatCard title="Omzet hari ini" :value="formatRupiah(stats.today_sales)" tone="blue" />
+                <StatCard
+                    title="Estimasi laba hari ini"
+                    :value="formatRupiah(stats.today_profit ?? 0)"
+                    :hint="stats.today_sales > 0 ? `Margin kotor ${stats.today_margin ?? 0}%` : 'Belum ada transaksi hari ini'"
+                    tone="green"
+                />
+                <StatCard
+                    title="Estimasi laba 30 hari"
+                    :value="formatRupiah(stats.month_profit ?? 0)"
+                    :hint="`Dari omzet ${formatRupiah(stats.month_sales ?? 0)}`"
+                    tone="green"
+                />
             </div>
 
             <!-- Charts Section -->

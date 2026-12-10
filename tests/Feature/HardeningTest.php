@@ -96,8 +96,8 @@ class HardeningTest extends TestCase
     {
         (new DatabaseSeeder)->setContainer($this->app)->run();
 
-        $this->assertDatabaseHas('users', ['email' => 'admin@stokara.test', 'role' => 'admin']);
-        $this->assertDatabaseHas('users', ['email' => 'karyawan@stokara.test', 'role' => 'karyawan']);
+        $this->assertDatabaseHas('users', ['email' => 'admin@stokara.com', 'role' => 'admin']);
+        $this->assertDatabaseHas('users', ['email' => 'karyawan@stokara.com', 'role' => 'karyawan']);
         $this->assertDatabaseCount('products', 27);
     }
 

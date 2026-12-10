@@ -28,6 +28,12 @@ function pick(product) {
     term.value = '';
     open.value = false;
 }
+
+function onEnter() {
+    if (results.value.length > 0) {
+        pick(results.value[0]);
+    }
+}
 </script>
 
 <template>
@@ -36,10 +42,11 @@ function pick(product) {
             v-model="term"
             type="search"
             :placeholder="placeholder"
-            class="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-blue-800 focus:ring-blue-800"
+            class="block w-full rounded-xl border-slate-300 text-sm shadow-xs focus:border-blue-600 focus:ring-blue-600"
             @focus="open = true"
             @input="open = true"
             @blur="open = false"
+            @keydown.enter.prevent="onEnter"
         />
         <ul v-if="open" class="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border bg-white shadow-lg">
             <li v-if="!results.length" class="px-3 py-2 text-sm text-gray-500">Tidak ada barang yang cocok.</li>

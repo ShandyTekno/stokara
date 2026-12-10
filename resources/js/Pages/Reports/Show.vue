@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import BackButton from '@/Components/BackButton.vue';
 import StatCard from '@/Components/StatCard.vue';
 import StockBadge from '@/Components/StockBadge.vue';
 import LineChart from '@/Components/Charts/LineChart.vue';
@@ -65,54 +66,63 @@ const field =
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-lg font-semibold text-blue-900">{{ report.title }}</h2>
+            <div class="flex items-center gap-2">
+                <h2 class="text-lg font-bold tracking-tight text-slate-900">{{ report.title }}</h2>
+                <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-700/10">
+                    Laporan
+                </span>
+            </div>
         </template>
 
         <div class="space-y-4">
-            <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-                <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-                    <template v-if="meta.period">
-                        <div>
-                            <label class="block text-xs text-gray-500">Dari tanggal</label>
-                            <input v-model="from" type="date" :class="field" />
-                        </div>
-                        <div>
-                            <label class="block text-xs text-gray-500">Sampai tanggal</label>
-                            <input v-model="to" type="date" :class="field" />
-                        </div>
-                    </template>
-                    <div>
-                        <label class="block text-xs text-gray-500">Kategori</label>
-                        <select v-model="category" :class="[field, 'w-full sm:w-48']">
-                            <option value="">Semua kategori</option>
-                            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
-                        </select>
-                    </div>
-                    <div v-if="meta.status">
-                        <label class="block text-xs text-gray-500">Status stok</label>
-                        <select v-model="status" :class="[field, 'w-full sm:w-44']">
-                            <option value="">Semua status</option>
-                            <option value="aman">Stok aman</option>
-                            <option value="menipis">Stok menipis</option>
-                            <option value="habis">Stok habis</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="flex gap-2">
-                    <a :href="route('reports.pdf', exportParams)" class="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <BackButton :href="route('reports.index')" label="Kembali ke Daftar Laporan" />
+                <div class="flex items-center gap-2">
+                    <a
+                        :href="route('reports.pdf', exportParams)"
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 active:scale-[0.98]"
+                    >
                         Unduh PDF
                     </a>
-                    <a :href="route('reports.excel', exportParams)" class="rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                    <a
+                        :href="route('reports.excel', exportParams)"
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 active:scale-[0.98]"
+                    >
                         Unduh Excel
                     </a>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between text-sm text-gray-500">
-                <p>{{ report.filters_text.join(' · ') }}</p>
-                <Link :href="route('reports.index')" class="text-blue-800 hover:underline">← Semua laporan</Link>
+            <div class="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-xs sm:flex-row sm:flex-wrap sm:items-end">
+                <template v-if="meta.period">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500">Dari tanggal</label>
+                        <input v-model="from" type="date" :class="field" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500">Sampai tanggal</label>
+                        <input v-model="to" type="date" :class="field" />
+                    </div>
+                </template>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500">Kategori</label>
+                    <select v-model="category" :class="[field, 'w-full sm:w-48']">
+                        <option value="">Semua kategori</option>
+                        <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+                    </select>
+                </div>
+                <div v-if="meta.status">
+                    <label class="block text-xs font-semibold text-slate-500">Status stok</label>
+                    <select v-model="status" :class="[field, 'w-full sm:w-44']">
+                        <option value="">Semua status</option>
+                        <option value="aman">Stok aman</option>
+                        <option value="menipis">Stok menipis</option>
+                        <option value="habis">Stok habis</option>
+                    </select>
+                </div>
             </div>
+
+            <p class="text-xs font-medium text-slate-500">{{ report.filters_text.join(' · ') }}</p>
 
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <StatCard

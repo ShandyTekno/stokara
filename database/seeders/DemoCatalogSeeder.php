@@ -13,7 +13,7 @@ class DemoCatalogSeeder extends Seeder
 {
     public function run(): void
     {
-        $store = Store::first() ?? Store::create(['name' => 'Toko Sembako Demo']);
+        $store = Store::first() ?? Store::create(['name' => 'Toko Sembako Stokara']);
         $admin = User::where('store_id', $store->id)
             ->where('role', Role::Admin->value)->first();
 

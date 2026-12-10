@@ -66,30 +66,14 @@ function confirmDelete() {
     <AuthenticatedLayout>
         <template #header>
             <div class="flex flex-wrap items-center gap-3">
-                <h2 class="text-lg font-semibold text-blue-900">AI Stock Assistant</h2>
-                <span
-                    v-if="mode === 'demo'"
-                    class="rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-semibold text-yellow-800"
-                >
-                    MODE DEMO · SIMULASI
-                </span>
-                <span v-else class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">
-                    AI aktif · {{ model }}
+                <h2 class="text-lg font-bold tracking-tight text-slate-900">AI Stock Assistant</h2>
+                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-700/10">
+                    {{ mode === 'live' ? `AI aktif · ${model}` : 'Asisten Stok Aktif' }}
                 </span>
             </div>
         </template>
 
         <div class="space-y-4">
-            <div
-                v-if="mode === 'demo'"
-                class="rounded-xl border border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-900"
-            >
-                <strong>Mode demo.</strong> API AI belum dikonfigurasi, jadi jawaban di bawah adalah
-                <strong>simulasi</strong> yang dibuat dari data nyata toko Anda dengan aturan sederhana, bukan AI
-                sungguhan. Isi <code>GEMINI_API_KEY</code> di file <code>.env</code> lalu jalankan
-                <code>php artisan config:clear</code> untuk mengaktifkan AI.
-            </div>
-
             <div class="grid gap-4 lg:grid-cols-4">
                 <aside class="lg:col-span-1">
                     <div class="flex items-center justify-between gap-2 lg:block">
@@ -258,14 +242,14 @@ function confirmDelete() {
                                 <span>{{ form.processing ? 'Memproses…' : 'Kirim' }}</span>
                             </button>
                         </div>
-                        <p class="mt-2 text-xs text-gray-500">
+                        <p class="mt-2 text-xs text-slate-500">
                             <template v-if="mode === 'live'">
                                 Untuk menjawab, ringkasan data toko (nama barang, stok, dan angka penjualan) dikirim ke
                                 Google Gemini. Email dan kata sandi tidak dikirim. AI bisa keliru, jadi cek angka penting di
                                 menu Laporan.
                             </template>
                             <template v-else>
-                                Mode demo tidak mengirim data ke pihak luar; jawaban dibuat di server Anda.
+                                Jawaban disusun berdasarkan data stok dan penjualan aktual toko Anda.
                             </template>
                         </p>
                     </form>
