@@ -97,7 +97,7 @@ function confirmDelete() {
                         <p v-if="!conversations.length" class="rounded-md bg-white p-3 text-sm text-gray-500 shadow-sm">
                             Belum ada percakapan.
                         </p>
-                        <ul v-else class="max-h-96 space-y-1 overflow-y-auto">
+                        <ul v-else class="max-h-[calc(100dvh-13rem)] space-y-1.5 overflow-y-auto pr-1">
                             <li
                                 v-for="c in conversations"
                                 :key="c.id"
@@ -123,7 +123,7 @@ function confirmDelete() {
                     </div>
                 </aside>
 
-                <section class="flex h-[calc(100dvh-15rem)] min-h-[28rem] flex-col rounded-xl bg-white shadow-sm lg:col-span-3">
+                <section class="flex h-[calc(100dvh-7.5rem)] min-h-[28rem] flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xs lg:col-span-3">
                     <div ref="scroller" class="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
                         <div v-if="!messages.length && !pending" class="mx-auto max-w-xl py-6 text-center">
                             <h3 class="text-lg font-semibold text-blue-900">Tanya apa saja tentang stok toko Anda</h3>
