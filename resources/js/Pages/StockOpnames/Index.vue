@@ -89,128 +89,93 @@ function submit() {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center gap-2">
-                <h2 class="text-lg font-bold tracking-tight text-slate-900">Stock Opname</h2>
-                <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-700/10">
-                    Penyesuaian Fisik
-                </span>
-            </div>
+            <h1 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Stock Opname</h1>
         </template>
 
         <div class="space-y-6">
-            <!-- Summary & Action Form -->
             <form class="space-y-4" @submit.prevent="submit">
-                <div class="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
-                    <div class="flex flex-1 flex-col gap-3 sm:flex-row">
+                <div class="surface-card flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+                    <div class="flex flex-1 flex-col gap-2 sm:flex-row">
                         <input
                             v-model="search"
                             type="search"
-                            placeholder="Cari nama, kode, atau kategori barang…"
-                            class="w-full rounded-xl border-slate-300 text-sm shadow-xs focus:border-blue-600 focus:ring-blue-600 sm:max-w-xs"
+                            placeholder="Cari nama, kode, atau kategori..."
+                            class="field-input w-full sm:max-w-xs"
                         />
                         <input
                             v-model="form.notes"
                             type="text"
-                            placeholder="Catatan opname (opsional, misal: Cek gudang mingguan)"
-                            class="w-full rounded-xl border-slate-300 text-sm shadow-xs focus:border-blue-600 focus:ring-blue-600 sm:max-w-sm"
+                            placeholder="Catatan opname (opsional)"
+                            class="field-input w-full sm:max-w-sm"
                         />
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <span
-                            :class="[
-                                'rounded-xl px-3 py-2 text-xs font-semibold',
-                                changedItems.length
-                                    ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
-                                    : 'bg-slate-100 text-slate-500',
-                            ]"
-                        >
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-mono text-[12px] text-[var(--ink-2)]">
                             {{ changedItems.length }} barang berubah
                         </span>
-                        <button
-                            v-if="changedItems.length"
-                            type="button"
-                            class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
-                            @click="resetAll"
-                        >
+                        <button v-if="changedItems.length" type="button" class="btn-secondary" @click="resetAll">
                             Reset
                         </button>
-                        <button
-                            type="submit"
-                            :disabled="!changedItems.length || form.processing"
-                            class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-500/20 transition hover:from-blue-800 hover:to-indigo-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            {{ form.processing ? 'Menyimpan…' : 'Simpan Penyesuaian' }}
+                        <button type="submit" :disabled="!changedItems.length || form.processing" class="btn-primary">
+                            {{ form.processing ? 'Menyimpan...' : 'Simpan Penyesuaian' }}
                         </button>
                     </div>
                 </div>
 
                 <InputError :message="form.errors.items" />
 
-                <!-- Worksheet Table -->
-                <div class="overflow-x-auto rounded-2xl border border-slate-100 bg-white shadow-xs">
-                    <table class="min-w-full text-sm">
-                        <thead class="border-b border-slate-100 bg-slate-50/80 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <div class="data-table-wrap">
+                    <table class="data-table">
+                        <thead>
                             <tr>
-                                <th class="px-5 py-3.5">Barang</th>
-                                <th class="px-5 py-3.5">Kategori</th>
-                                <th class="px-5 py-3.5 text-right">Stok Sistem</th>
-                                <th class="w-40 px-5 py-3.5 text-right">Stok Fisik</th>
-                                <th class="px-5 py-3.5 text-right">Selisih</th>
+                                <th>Barang</th>
+                                <th class="hidden sm:table-cell">Kategori</th>
+                                <th class="text-right">Stok sistem</th>
+                                <th class="w-40 text-right">Stok fisik</th>
+                                <th class="text-right">Selisih</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody>
                             <tr v-if="!filteredProducts.length">
-                                <td colspan="5" class="px-5 py-10 text-center text-slate-400">
+                                <td colspan="5" class="py-10 text-center text-[var(--ink-2)]">
                                     Tidak ada barang yang cocok.
                                 </td>
                             </tr>
                             <tr
                                 v-for="p in filteredProducts"
                                 :key="p.id"
-                                :class="[
-                                    'transition-colors',
-                                    diffFor(p) !== 0 ? 'bg-amber-50/40' : 'hover:bg-slate-50/70',
-                                ]"
+                                :class="diffFor(p) !== 0 ? 'bg-[var(--warn-soft)]/40' : ''"
                             >
-                                <td class="px-5 py-3">
-                                    <p class="font-semibold text-slate-800">{{ p.name }}</p>
-                                    <p class="font-mono text-xs text-slate-400">{{ p.code }}</p>
+                                <td>
+                                    <p class="font-medium text-[var(--ink)]">{{ p.name }}</p>
+                                    <p class="sku-code">{{ p.code }}</p>
                                 </td>
-                                <td class="px-5 py-3 text-slate-600">
-                                    <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                                        {{ p.category }}
-                                    </span>
-                                </td>
-                                <td class="px-5 py-3 text-right font-semibold text-slate-700">
+                                <td class="hidden text-[var(--ink-2)] sm:table-cell">{{ p.category }}</td>
+                                <td class="num font-medium">
                                     {{ formatNumber(p.stock) }}
-                                    <span class="text-xs font-normal text-slate-400">{{ p.unit }}</span>
+                                    <span class="font-sans text-[12px] text-[var(--ink-3)]">{{ p.unit }}</span>
                                 </td>
-                                <td class="px-5 py-3 text-right">
+                                <td class="text-right">
                                     <div class="inline-flex items-center gap-1.5">
                                         <input
                                             v-model.number="actualStocks[p.id]"
                                             type="number"
                                             min="0"
-                                            class="w-24 rounded-xl border-slate-300 py-1.5 text-right text-sm font-semibold shadow-xs focus:border-blue-600 focus:ring-blue-600"
+                                            class="field-input num w-24"
+                                            :aria-label="`Stok fisik ${p.name}`"
                                         />
-                                        <span class="text-xs text-slate-400">{{ p.unit }}</span>
+                                        <span class="text-[12px] text-[var(--ink-3)]">{{ p.unit }}</span>
                                     </div>
                                 </td>
-                                <td class="px-5 py-3 text-right">
-                                    <span
-                                        v-if="diffFor(p) > 0"
-                                        class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200"
-                                    >
+                                <td class="num">
+                                    <span v-if="diffFor(p) > 0" class="font-medium text-[var(--ok)]">
                                         +{{ formatNumber(diffFor(p)) }} {{ p.unit }}
                                     </span>
-                                    <span
-                                        v-else-if="diffFor(p) < 0"
-                                        class="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700 ring-1 ring-rose-200"
-                                    >
+                                    <span v-else-if="diffFor(p) < 0" class="font-medium text-[var(--danger)]">
                                         {{ formatNumber(diffFor(p)) }} {{ p.unit }}
                                     </span>
-                                    <span v-else class="text-xs text-slate-400">Sesuai</span>
+                                    <span v-else class="font-sans text-[12px] text-[var(--ink-3)]">Sesuai</span>
                                 </td>
                             </tr>
                         </tbody>
@@ -218,45 +183,40 @@ function submit() {
                 </div>
             </form>
 
-            <!-- Recent Opname History -->
-            <section class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
-                <div class="mb-4">
-                    <h3 class="font-bold text-slate-900">Riwayat Penyesuaian Terakhir</h3>
-                    <p class="text-xs text-slate-500">Catatan audit perubahan stok hasil Stock Opname.</p>
-                </div>
-
-                <div v-if="!history.length" class="py-8 text-center text-sm text-slate-400">
-                    Belum ada riwayat penyesuaian stok.
-                </div>
-
-                <div v-else class="overflow-x-auto">
-                    <table class="min-w-full text-sm">
-                        <thead class="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <section class="space-y-3">
+                <h2 class="text-[15px] font-semibold text-[var(--ink)]">Riwayat penyesuaian terakhir</h2>
+                <div class="data-table-wrap">
+                    <table class="data-table">
+                        <thead>
                             <tr>
-                                <th class="py-2.5 pr-4">Waktu</th>
-                                <th class="py-2.5 pr-4">Barang</th>
-                                <th class="py-2.5 pr-4 text-right">Sebelum → Sesudah</th>
-                                <th class="py-2.5 pr-4 text-right">Selisih</th>
-                                <th class="py-2.5 pr-4">Petugas</th>
-                                <th class="py-2.5">Catatan</th>
+                                <th>Waktu</th>
+                                <th>Barang</th>
+                                <th class="text-right">Sebelum → Sesudah</th>
+                                <th class="text-right">Selisih</th>
+                                <th class="hidden md:table-cell">Petugas</th>
+                                <th class="hidden lg:table-cell">Catatan</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
-                            <tr v-for="h in history" :key="h.id" class="hover:bg-slate-50/70">
-                                <td class="whitespace-nowrap py-2.5 pr-4 text-xs text-slate-500">{{ h.time }}</td>
-                                <td class="py-2.5 pr-4 font-semibold text-slate-800">
-                                    {{ h.product }}
-                                    <span v-if="h.code" class="ml-1 font-mono text-xs font-normal text-slate-400">{{ h.code }}</span>
+                        <tbody>
+                            <tr v-if="!history.length">
+                                <td colspan="6" class="py-8 text-center text-[var(--ink-2)]">
+                                    Belum ada riwayat penyesuaian stok.
                                 </td>
-                                <td class="whitespace-nowrap py-2.5 pr-4 text-right text-slate-700">
-                                    {{ formatNumber(h.before) }} → <strong>{{ formatNumber(h.after) }}</strong>
-                                    <span class="text-xs text-slate-400">{{ h.unit }}</span>
+                            </tr>
+                            <tr v-for="h in history" :key="h.id">
+                                <td class="whitespace-nowrap font-mono text-[12px] text-[var(--ink-3)]">{{ h.time }}</td>
+                                <td>
+                                    <p class="font-medium text-[var(--ink)]">{{ h.product }}</p>
+                                    <p v-if="h.code" class="sku-code">{{ h.code }}</p>
                                 </td>
-                                <td class="whitespace-nowrap py-2.5 pr-4 text-right font-bold" :class="h.change > 0 ? 'text-emerald-600' : 'text-rose-600'">
+                                <td class="num whitespace-nowrap">
+                                    {{ formatNumber(h.before) }} → {{ formatNumber(h.after) }} {{ h.unit }}
+                                </td>
+                                <td class="num font-medium" :class="h.change > 0 ? 'text-[var(--ok)]' : 'text-[var(--danger)]'">
                                     {{ h.change > 0 ? `+${formatNumber(h.change)}` : formatNumber(h.change) }}
                                 </td>
-                                <td class="py-2.5 pr-4 text-slate-600">{{ h.user ?? '—' }}</td>
-                                <td class="py-2.5 text-xs text-slate-500">{{ h.notes ?? '—' }}</td>
+                                <td class="hidden text-[var(--ink-2)] md:table-cell">{{ h.user ?? '-' }}</td>
+                                <td class="hidden text-[13px] text-[var(--ink-2)] lg:table-cell">{{ h.notes ?? '-' }}</td>
                             </tr>
                         </tbody>
                     </table>

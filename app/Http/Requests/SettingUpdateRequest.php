@@ -33,6 +33,7 @@ class SettingUpdateRequest extends FormRequest
             'border_radius' => ['required', 'string', Rule::in(array_keys(Store::BORDER_RADII))],
             'compact_mode' => ['nullable', 'boolean'],
             'receipt_footer' => ['nullable', 'string', 'max:200'],
+            'qris_static' => ['nullable', 'string', 'max:512'],
         ];
     }
 
@@ -54,6 +55,7 @@ class SettingUpdateRequest extends FormRequest
             'font_size' => 'ukuran font',
             'border_radius' => 'bentuk sudut',
             'receipt_footer' => 'catatan struk',
+            'qris_static' => 'kode QRIS statis',
         ];
     }
 }

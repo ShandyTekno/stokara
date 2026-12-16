@@ -70,6 +70,7 @@ class SettingController extends Controller
                 'border_radius' => $data['border_radius'],
                 'compact_mode' => $request->boolean('compact_mode'),
                 'receipt_footer' => $data['receipt_footer'] ?? '',
+                'qris_static' => trim((string) ($data['qris_static'] ?? '')),
             ],
         ]);
 

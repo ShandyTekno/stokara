@@ -4,11 +4,11 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <title inertia>{{ config('app.name', 'STOKARA') }}</title>
 
-        <!-- Fonts -->
+        <!-- Fonts: IBM Plex Sans/Mono + selectable UI fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700|inter:400,500,600,700|plus-jakarta-sans:400,500,600,700|poppins:400,500,600,700|nunito:400,500,600,700|roboto:400,500,700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=ibm-plex-sans:400,500,600|ibm-plex-mono:400,500|figtree:400,500,600|inter:400,500,600|plus-jakarta-sans:400,500,600|poppins:400,500,600|nunito:400,500,600|roboto:400,500,700&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @routes

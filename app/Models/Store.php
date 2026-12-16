@@ -56,6 +56,7 @@ class Store extends Model
         'border_radius' => 'rounded',
         'compact_mode' => false,
         'receipt_footer' => 'Terima kasih telah berbelanja!',
+        'qris_static' => '',
     ];
 
     protected $fillable = [

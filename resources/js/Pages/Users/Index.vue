@@ -37,29 +37,18 @@ function toggle(user, done) {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center gap-2">
-                <h2 class="text-lg font-bold tracking-tight text-slate-900">Manajemen Pengguna</h2>
-                <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-700/10">
-                    Akses Toko
-                </span>
-            </div>
+            <h1 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Pengguna</h1>
         </template>
 
-        <div class="space-y-5">
+        <div class="space-y-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <input
                     v-model="search"
                     type="search"
-                    placeholder="Cari nama atau email…"
-                    class="w-full rounded-xl border-slate-300 text-sm shadow-xs focus:border-blue-600 focus:ring-blue-600 sm:max-w-xs"
+                    placeholder="Cari nama atau email..."
+                    class="field-input w-full sm:max-w-xs"
                 />
-                <Link
-                    :href="route('users.create')"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 px-4 py-2.5 text-center text-sm font-bold text-white shadow-sm shadow-blue-500/20 transition-all hover:from-blue-800 hover:to-indigo-800 active:scale-[0.98]"
-                >
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
+                <Link :href="route('users.create')" class="btn-primary shrink-0">
                     Tambah Karyawan
                 </Link>
             </div>
@@ -89,13 +78,10 @@ function toggle(user, done) {
                         >
                             <td class="px-5 py-3.5">
                                 <div class="flex items-center gap-3">
-                                    <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-xs font-bold text-white shadow-sm">
-                                        {{ u.name.charAt(0).toUpperCase() }}
-                                    </div>
                                     <div class="min-w-0">
-                                        <p class="font-bold text-slate-800 flex items-center gap-1.5">
+                                        <p class="flex items-center gap-1.5 font-medium text-[var(--ink)]">
                                             {{ u.name }}
-                                            <span v-if="u.is_self" class="rounded-md bg-blue-50 px-1.5 py-0.2 text-[10px] font-bold text-blue-700 ring-1 ring-blue-700/20">
+                                            <span v-if="u.is_self" class="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)]">
                                                 Anda
                                             </span>
                                         </p>

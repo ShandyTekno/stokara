@@ -80,12 +80,7 @@ const field =
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center gap-3">
-                <h2 class="text-lg font-semibold text-blue-900">Analisis AI · Rekomendasi Persediaan</h2>
-                <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-900">
-                    Perhitungan rata-rata sederhana
-                </span>
-            </div>
+            <h1 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Analisis AI</h1>
         </template>
 
         <div class="space-y-6">
@@ -151,17 +146,17 @@ const field =
             </div>
 
             <!-- 1. Prioritas pengadaan -->
-            <section class="rounded-xl bg-white shadow-sm">
-                <div class="flex flex-col gap-3 border-b p-5 sm:flex-row sm:items-center sm:justify-between">
+            <section class="surface-card overflow-hidden">
+                <div class="flex flex-col gap-3 border-b border-[var(--border)] p-5 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h3 class="font-semibold text-blue-900">1. Prioritas pengadaan</h3>
-                        <p class="text-sm text-gray-500">Barang yang sebaiknya dibeli lebih dulu, dari yang paling mendesak.</p>
+                        <h3 class="text-[15px] font-semibold text-[var(--ink)]">1. Prioritas pengadaan</h3>
+                        <p class="text-sm text-[var(--ink-2)]">Barang yang sebaiknya dibeli lebih dulu, dari yang paling mendesak.</p>
                     </div>
                     <div v-if="reorder.total" class="flex gap-2">
-                        <a :href="route('ai.analysis.pdf', exportParams)" class="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">
+                        <a :href="route('ai.analysis.pdf', exportParams)" class="btn-secondary">
                             Unduh PDF
                         </a>
-                        <a :href="route('ai.analysis.excel', exportParams)" class="rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                        <a :href="route('ai.analysis.excel', exportParams)" class="btn-secondary">
                             Unduh Excel
                         </a>
                     </div>
@@ -309,18 +304,18 @@ const field =
             </section>
 
             <!-- Penjelasan AI -->
-            <section class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
+            <section class="surface-card p-4">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                        <h3 class="text-base font-bold text-slate-900">Ringkasan &amp; Saran AI</h3>
-                        <p class="mt-0.5 text-sm text-slate-500">
-                            AI merangkum hasil perhitungan stok dan tren penjualan di atas menjadi rekomendasi pengadaan yang mudah dipahami.
+                        <h2 class="text-[15px] font-semibold text-[var(--ink)]">Ringkasan AI</h2>
+                        <p class="mt-0.5 text-[13px] text-[var(--ink-2)]">
+                            Rangkuman rekomendasi pengadaan dari hasil perhitungan stok di atas.
                         </p>
                     </div>
                     <button
                         type="button"
                         :disabled="explainForm.processing"
-                        class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-500/20 transition hover:from-blue-800 hover:to-indigo-800 active:scale-[0.98] disabled:opacity-50"
+                        class="btn-primary shrink-0"
                         @click="explain"
                     >
                         <svg
@@ -329,41 +324,26 @@ const field =
                             xmlns="http://www.w3.org/2000/svg"
                             fill="none"
                             viewBox="0 0 24 24"
+                            aria-hidden="true"
                         >
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
                         </svg>
-                        <span>{{ explainForm.processing ? 'Menganalisis…' : explanation ? 'Analisis Ulang' : 'Jelaskan Hasil Analisis' }}</span>
+                        <span>{{ explainForm.processing ? 'Menganalisis...' : explanation ? 'Analisis Ulang' : 'Jelaskan Hasil Analisis' }}</span>
                     </button>
                 </div>
 
                 <InputError class="mt-3" :message="explainForm.errors.explain" />
 
-                <div v-if="explanation" class="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/80 p-5 text-sm text-slate-800">
-                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-2.5">
-                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700">
-                            <span class="h-2 w-2 rounded-full bg-emerald-500" />
-                            Hasil Analisis Tersimpan
-                        </span>
-                        <span class="text-[11px] text-slate-500">
-                            {{ explanation.generated_at }}
-                            <template v-if="explanation.period"> · Periode {{ explanation.period }} hari</template>
-                            <template v-if="explanation.cover"> · Cakupan {{ explanation.cover }} hari</template>
-                            <template v-if="explanation.category_name"> · {{ explanation.category_name }}</template>
-                            <template v-if="explanation.model"> · {{ explanation.model }}</template>
-                        </span>
-                    </div>
+                <div v-if="explanation" class="mt-4 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-4 text-[14px] text-[var(--ink)]">
+                    <p class="mb-2 font-mono text-[11px] text-[var(--ink-3)]">
+                        Disimpan {{ explanation.generated_at }}
+                        <template v-if="explanation.period"> · {{ explanation.period }} hari</template>
+                        <template v-if="explanation.cover"> · cakupan {{ explanation.cover }} hari</template>
+                        <template v-if="explanation.category_name"> · {{ explanation.category_name }}</template>
+                    </p>
                     <ChatMessageContent :text="explanation.text" />
                 </div>
-
-                <p class="mt-3 text-xs text-slate-500">
-                    <template v-if="mode === 'live'">
-                        Ringkasan disusun oleh Google Gemini berdasarkan data stok dan penjualan aktual toko Anda, dan otomatis tersimpan agar tetap tampil saat berpindah halaman. Klik <strong>Analisis Ulang</strong> kapan saja untuk memperbarui hasil.
-                    </template>
-                    <template v-else>
-                        Ringkasan disusun dari data stok dan riwayat penjualan aktual toko Anda, dan otomatis tersimpan agar tetap tampil saat berpindah halaman. Klik <strong>Analisis Ulang</strong> kapan saja untuk memperbarui hasil.
-                    </template>
-                </p>
             </section>
 
             <details class="rounded-xl bg-white p-5 shadow-sm">

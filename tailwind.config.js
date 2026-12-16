@@ -13,7 +13,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['var(--app-font)', '"IBM Plex Sans"', ...defaultTheme.fontFamily.sans],
+                mono: ['var(--app-mono)', '"IBM Plex Mono"', ...defaultTheme.fontFamily.mono],
             },
         },
     },

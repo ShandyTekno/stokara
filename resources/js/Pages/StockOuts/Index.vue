@@ -40,45 +40,30 @@ const field =
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center gap-2">
-                <h2 class="text-lg font-bold tracking-tight text-slate-900">Barang Keluar</h2>
-                <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-700/10">
-                    Pengurangan Stok
-                </span>
-            </div>
+            <h1 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Barang Keluar</h1>
         </template>
 
-        <div class="space-y-5">
+        <div class="space-y-4">
             <!-- Filter Toolbar -->
             <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                 <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Cari Transaksi</label>
-                        <input v-model="search" type="search" placeholder="No. transaksi…" :class="[field, 'w-full sm:w-56']" />
+                        <label class="field-label">Cari transaksi</label>
+                        <input v-model="search" type="search" placeholder="No. transaksi..." class="field-input w-full sm:w-56" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Dari Tanggal</label>
-                        <input v-model="from" type="date" :class="field" />
+                        <label class="field-label">Dari tanggal</label>
+                        <input v-model="from" type="date" class="field-input" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Sampai Tanggal</label>
-                        <input v-model="to" type="date" :class="field" />
+                        <label class="field-label">Sampai tanggal</label>
+                        <input v-model="to" type="date" class="field-input" />
                     </div>
-                    <button
-                        type="button"
-                        class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 active:scale-95 transition-all"
-                        @click="reset"
-                    >
+                    <button type="button" class="btn-secondary" @click="reset">
                         Reset Filter
                     </button>
                 </div>
-                <Link
-                    :href="route('stock-outs.create')"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 px-4 py-2.5 text-center text-sm font-bold text-white shadow-sm shadow-blue-500/20 transition-all hover:from-blue-800 hover:to-indigo-800 active:scale-[0.98]"
-                >
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
+                <Link :href="route('stock-outs.create')" class="btn-primary shrink-0">
                     Catat Barang Keluar
                 </Link>
             </div>

@@ -65,12 +65,7 @@ function confirmDelete() {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-wrap items-center gap-3">
-                <h2 class="text-lg font-bold tracking-tight text-slate-900">AI Stock Assistant</h2>
-                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-700/10">
-                    {{ mode === 'live' ? `AI aktif · ${model}` : 'Asisten Stok Aktif' }}
-                </span>
-            </div>
+            <h1 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">AI Assistant</h1>
         </template>
 
         <div class="space-y-4">
@@ -79,13 +74,13 @@ function confirmDelete() {
                     <div class="flex items-center justify-between gap-2 lg:block">
                         <Link
                             :href="route('ai.assistant')"
-                            class="block rounded-md bg-blue-900 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-blue-800"
+                            class="btn-primary w-full justify-center"
                         >
                             + Percakapan baru
                         </Link>
                         <button
                             type="button"
-                            class="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 lg:hidden"
+                            class="btn-secondary lg:hidden"
                             @click="showHistory = !showHistory"
                         >
                             Riwayat
@@ -93,8 +88,8 @@ function confirmDelete() {
                     </div>
 
                     <div :class="[showHistory ? 'block' : 'hidden', 'mt-3 lg:block']">
-                        <p class="mb-2 text-xs font-semibold uppercase text-gray-500">Riwayat percakapan</p>
-                        <p v-if="!conversations.length" class="rounded-md bg-white p-3 text-sm text-gray-500 shadow-sm">
+                        <p class="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--ink-3)]">Riwayat percakapan</p>
+                        <p v-if="!conversations.length" class="surface-card p-3 text-sm text-[var(--ink-3)]">
                             Belum ada percakapan.
                         </p>
                         <ul v-else class="max-h-[calc(100dvh-13rem)] space-y-1.5 overflow-y-auto pr-1">
@@ -102,17 +97,19 @@ function confirmDelete() {
                                 v-for="c in conversations"
                                 :key="c.id"
                                 :class="[
-                                    'group flex items-center gap-2 rounded-lg px-3 py-2 text-sm',
-                                    conversation?.id === c.id ? 'bg-blue-100' : 'bg-white shadow-sm hover:bg-gray-50',
+                                    'group flex items-center gap-2 rounded-[6px] border px-3 py-2 text-sm transition-colors',
+                                    conversation?.id === c.id
+                                        ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                                        : 'border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-2)]',
                                 ]"
                             >
                                 <Link :href="route('ai.assistant.show', c.id)" class="min-w-0 flex-1">
-                                    <p class="truncate font-medium text-gray-900">{{ c.title }}</p>
-                                    <p class="text-xs text-gray-500">{{ c.time }}</p>
+                                    <p class="truncate font-medium text-[var(--ink)]">{{ c.title }}</p>
+                                    <p class="text-xs text-[var(--ink-3)]">{{ c.time }}</p>
                                 </Link>
                                 <button
                                     type="button"
-                                    class="text-gray-400 hover:text-red-600"
+                                    class="text-[var(--ink-3)] hover:text-[var(--danger)]"
                                     title="Hapus percakapan"
                                     @click="deleting = c"
                                 >
@@ -123,25 +120,13 @@ function confirmDelete() {
                     </div>
                 </aside>
 
-                <section class="flex h-[calc(100dvh-7.5rem)] min-h-[28rem] flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xs lg:col-span-3">
+                <section class="surface-card flex h-[calc(100dvh-7.5rem)] min-h-[28rem] flex-col overflow-hidden lg:col-span-3">
                     <div ref="scroller" class="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
-                        <div v-if="!messages.length && !pending" class="mx-auto max-w-xl py-6 text-center">
-                            <h3 class="text-lg font-semibold text-blue-900">Tanya apa saja tentang stok toko Anda</h3>
-                            <p class="mt-1 text-sm text-gray-500">
+                        <div v-if="!messages.length && !pending" class="mx-auto max-w-xl py-8 text-center">
+                            <h3 class="text-[16px] font-semibold text-[var(--ink)]">Tanya apa saja tentang stok toko Anda</h3>
+                            <p class="mt-1 text-sm text-[var(--ink-2)]">
                                 Jawaban memakai data aktual toko Anda. Bila data belum cukup, asisten akan mengatakannya.
                             </p>
-                            <div class="mt-6 grid gap-2 sm:grid-cols-2">
-                                <button
-                                    v-for="s in suggestions"
-                                    :key="s"
-                                    type="button"
-                                    :disabled="form.processing"
-                                    class="rounded-lg border border-gray-200 px-3 py-2 text-left text-sm text-gray-700 hover:border-blue-800 hover:bg-blue-50 disabled:opacity-50"
-                                    @click="send(s)"
-                                >
-                                    {{ s }}
-                                </button>
-                            </div>
                         </div>
 
                         <div
@@ -151,57 +136,57 @@ function confirmDelete() {
                         >
                             <div
                                 :class="[
-                                    'max-w-[85%] rounded-2xl px-4 py-3 text-sm',
-                                    m.role === 'user' ? 'bg-blue-900 text-white' : 'border bg-gray-50 text-gray-900',
+                                    'max-w-[85%] text-sm',
+                                    m.role === 'user'
+                                        ? 'rounded-[8px] bg-[var(--surface-2)] px-4 py-2.5 text-[var(--ink)]'
+                                        : 'px-1 py-1 text-[var(--ink)]',
                                 ]"
                             >
                                 <span
                                     v-if="m.is_simulation"
-                                    class="mb-1 inline-block rounded bg-yellow-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-yellow-800"
+                                    class="mb-1 inline-block rounded-[4px] bg-[var(--warn-soft)] px-1.5 py-0.5 text-[10px] font-medium uppercase text-[var(--warn)]"
                                 >
                                     Simulasi
                                 </span>
                                 <ChatMessageContent :text="m.content" />
-                                <p class="mt-1 text-[10px] opacity-60">{{ m.time }}</p>
+                                <p class="mt-1 text-[11px] text-[var(--ink-3)]">{{ m.time }}</p>
                             </div>
                         </div>
 
                         <div v-if="pending" class="flex justify-end">
-                            <div class="max-w-[85%] rounded-2xl bg-blue-900 px-4 py-3 text-sm text-white">
+                            <div class="max-w-[85%] rounded-[8px] bg-[var(--surface-2)] px-4 py-2.5 text-sm text-[var(--ink)]">
                                 <ChatMessageContent :text="pending" />
                             </div>
                         </div>
                         <div v-if="form.processing" class="flex justify-start">
-                            <div class="flex items-center gap-3 rounded-2xl border border-blue-100 bg-white px-4 py-3 text-sm text-gray-700 shadow-sm">
+                            <div class="flex items-center gap-2.5 py-1 text-sm text-[var(--ink-2)]">
                                 <svg
-                                    class="h-5 w-5 animate-spin text-blue-900"
+                                    class="h-4 w-4 animate-spin text-[var(--accent)]"
                                     xmlns="http://www.w3.org/2000/svg"
                                     fill="none"
                                     viewBox="0 0 24 24"
                                 >
-                                    <circle
-                                        class="opacity-25"
-                                        cx="12"
-                                        cy="12"
-                                        r="10"
-                                        stroke="currentColor"
-                                        stroke-width="4"
-                                    ></circle>
-                                    <path
-                                        class="opacity-75"
-                                        fill="currentColor"
-                                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                                    ></path>
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
                                 </svg>
-                                <div class="flex flex-col">
-                                    <span class="font-medium text-blue-900">AI sedang berpikir…</span>
-                                    <span class="text-xs text-gray-500">Menganalisis data stok &amp; menyusun jawaban</span>
-                                </div>
+                                <span>Menyusun jawaban dari data stok...</span>
                             </div>
                         </div>
                     </div>
 
-                    <form class="border-t p-3 sm:p-4" @submit.prevent="send()">
+                    <form class="border-t border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4" @submit.prevent="send()">
+                        <div v-if="!messages.length && !pending && suggestions.length" class="mb-2.5 flex flex-wrap gap-1.5">
+                            <button
+                                v-for="s in suggestions.slice(0, 3)"
+                                :key="s"
+                                type="button"
+                                :disabled="form.processing"
+                                class="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] disabled:opacity-50"
+                                @click="send(s)"
+                            >
+                                {{ s }}
+                            </button>
+                        </div>
                         <InputError class="mb-2" :message="form.errors.message || form.errors.conversation_id" />
                         <div class="flex items-end gap-2">
                             <textarea
@@ -209,40 +194,29 @@ function confirmDelete() {
                                 rows="2"
                                 :maxlength="limits.max_length"
                                 :disabled="form.processing"
-                                placeholder="Tulis pertanyaan tentang stok atau penjualan… (Enter untuk kirim)"
-                                class="block w-full resize-none rounded-md border-gray-300 text-sm shadow-sm focus:border-blue-800 focus:ring-blue-800 disabled:bg-gray-50"
+                                placeholder="Tulis pertanyaan tentang stok atau penjualan... (Enter untuk kirim)"
+                                class="field-input block w-full resize-none disabled:bg-[var(--surface-2)]"
                                 @keydown.enter.exact.prevent="send()"
                             />
                             <button
                                 type="submit"
                                 :disabled="form.processing || !form.message.trim()"
-                                class="inline-flex items-center gap-2 rounded-md bg-blue-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                                class="btn-primary shrink-0 px-5 py-2.5"
                             >
                                 <svg
                                     v-if="form.processing"
-                                    class="h-4 w-4 animate-spin text-white"
+                                    class="h-4 w-4 animate-spin"
                                     xmlns="http://www.w3.org/2000/svg"
                                     fill="none"
                                     viewBox="0 0 24 24"
                                 >
-                                    <circle
-                                        class="opacity-25"
-                                        cx="12"
-                                        cy="12"
-                                        r="10"
-                                        stroke="currentColor"
-                                        stroke-width="4"
-                                    ></circle>
-                                    <path
-                                        class="opacity-75"
-                                        fill="currentColor"
-                                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                                    ></path>
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
                                 </svg>
-                                <span>{{ form.processing ? 'Memproses…' : 'Kirim' }}</span>
+                                <span>{{ form.processing ? 'Memproses...' : 'Kirim' }}</span>
                             </button>
                         </div>
-                        <p class="mt-2 text-xs text-slate-500">
+                        <p class="mt-2 text-xs text-[var(--ink-3)]">
                             <template v-if="mode === 'live'">
                                 Untuk menjawab, ringkasan data toko (nama barang, stok, dan angka penjualan) dikirim ke
                                 Google Gemini. Email dan kata sandi tidak dikirim. AI bisa keliru, jadi cek angka penting di

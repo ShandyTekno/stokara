@@ -75,18 +75,16 @@ function onPhoto(e) {
     }
 }
 
-const input =
-    'mt-1.5 block w-full rounded-xl border-slate-300 text-sm shadow-xs transition-colors focus:border-blue-600 focus:ring-blue-600';
-const label = 'block text-xs font-semibold uppercase tracking-wider text-slate-600';
+const input = 'field-input block w-full';
+const label = 'field-label';
 </script>
 
 <template>
-    <form class="space-y-6" @submit.prevent="$emit('submit')">
+    <form class="space-y-4" @submit.prevent="$emit('submit')">
         <!-- Informasi Utama Barang -->
-        <div class="grid gap-6 rounded-2xl border border-slate-100 bg-white p-6 shadow-xs md:grid-cols-2">
-            <div class="md:col-span-2 border-b border-slate-100 pb-3">
-                <h3 class="font-bold text-slate-900">Informasi Utama Barang</h3>
-                <p class="text-xs text-slate-500">Nama dan kode unik identitas barang dalam toko.</p>
+        <div class="surface-card grid gap-4 p-4 md:grid-cols-2">
+            <div class="border-b border-[var(--border)] pb-3 md:col-span-2">
+                <h2 class="text-[15px] font-semibold text-[var(--ink)]">Informasi barang</h2>
             </div>
 
             <!-- Nama Barang (Diutamakan agar kode langsung terbuat) -->
@@ -111,20 +109,18 @@ const label = 'block text-xs font-semibold uppercase tracking-wider text-slate-6
                     <div class="flex items-center gap-2">
                         <span
                             v-if="!isManualCode && form.code"
-                            class="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-700/20"
+                            class="inline-flex items-center gap-1 rounded-[4px] bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)]"
                         >
-                            <span v-if="isGenerating" class="h-1.5 w-1.5 rounded-full bg-blue-500 animate-ping" />
-                            <span v-else class="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                             {{ isGenerating ? 'Membuat...' : 'Otomatis' }}
                         </span>
                         <button
                             v-if="isManualCode"
                             type="button"
-                            class="text-xs font-semibold text-blue-700 hover:text-blue-900 hover:underline"
+                            class="text-xs font-medium text-[var(--accent)] hover:underline"
                             title="Kembalikan kode otomatis berdasarkan nama"
                             @click="resetToAutoCode"
                         >
-                            ↺ Buat Otomatis
+                            Buat Otomatis
                         </button>
                     </div>
                 </div>
@@ -254,13 +250,13 @@ const label = 'block text-xs font-semibold uppercase tracking-wider text-slate-6
 
         <!-- Tombol Aksi -->
         <div class="flex items-center justify-end gap-3 pt-2">
-            <Link :href="route('products.index')" class="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 active:scale-95 transition-all">
+            <Link :href="route('products.index')" class="btn-secondary">
                 Batal
             </Link>
             <button
                 type="submit"
                 :disabled="form.processing"
-                class="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 px-6 py-2.5 text-sm font-bold text-white shadow-sm shadow-blue-500/20 transition-all hover:from-blue-800 hover:to-indigo-800 active:scale-[0.98] disabled:opacity-50"
+                class="btn-primary"
             >
                 {{ form.processing ? 'Menyimpan...' : submitLabel }}
             </button>

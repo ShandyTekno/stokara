@@ -10,20 +10,27 @@ defineProps({ reports: Array });
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-lg font-semibold text-blue-900">Laporan</h2>
+            <h1 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Laporan</h1>
         </template>
 
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <Link
+        <!-- DESIGN.md §6: Vertical list, no 3-column card grid, no left border stripe -->
+        <div class="surface-card divide-y divide-[var(--border)]">
+            <div
                 v-for="r in reports"
                 :key="r.slug"
-                :href="route('reports.show', { type: r.slug })"
-                class="rounded-xl border-l-4 border-blue-900 bg-white p-5 shadow-sm transition hover:shadow-md"
+                class="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-[var(--surface-2)] sm:flex-row sm:items-center"
             >
-                <h3 class="font-semibold text-blue-900">{{ r.label }}</h3>
-                <p class="mt-1 text-sm text-gray-500">{{ r.description }}</p>
-                <p class="mt-3 text-sm font-medium text-blue-800">Buka laporan →</p>
-            </Link>
+                <div class="min-w-0">
+                    <h2 class="text-[15px] font-semibold text-[var(--ink)]">{{ r.label }}</h2>
+                    <p class="mt-0.5 text-[13px] text-[var(--ink-2)]">{{ r.description }}</p>
+                </div>
+                <Link
+                    :href="route('reports.show', { type: r.slug })"
+                    class="btn-secondary shrink-0 self-start sm:self-center"
+                >
+                    Buka
+                </Link>
+            </div>
         </div>
     </AuthenticatedLayout>
 </template>

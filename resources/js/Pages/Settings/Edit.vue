@@ -32,6 +32,7 @@ const form = useForm({
     border_radius: props.store.settings?.border_radius ?? 'rounded',
     compact_mode: Boolean(props.store.settings?.compact_mode ?? false),
     receipt_footer: props.store.settings?.receipt_footer ?? '',
+    qris_static: props.store.settings?.qris_static ?? '',
 });
 
 // Live preview immediately as admin tweaks appearance controls
@@ -156,12 +157,7 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center gap-2">
-                <h2 class="text-lg font-bold tracking-tight text-slate-900">Pengaturan Website</h2>
-                <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-700/10">
-                    Kustomisasi
-                </span>
-            </div>
+            <h1 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Pengaturan</h1>
         </template>
 
         <div class="mx-auto max-w-5xl space-y-6">
@@ -357,6 +353,21 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
                                     :class="inputClass"
                                 />
                                 <InputError :message="form.errors.address" class="mt-1" />
+                            </div>
+
+                            <div class="md:col-span-2">
+                                <label for="qris_static" :class="labelClass">Kode QRIS Statis Merchant (Opsional)</label>
+                                <textarea
+                                    id="qris_static"
+                                    v-model="form.qris_static"
+                                    rows="2"
+                                    placeholder="Tempel teks QRIS statis toko Anda (diawali 000201...) agar otomatis diisi nominal saat transaksi di Kasir"
+                                    :class="[inputClass, 'font-mono text-xs']"
+                                />
+                                <p class="mt-1 text-xs text-[var(--ink-3)]">
+                                    Jika dikosongkan, sistem otomatis membuat kode QRIS dinamis bawaan toko sesuai total belanja di halaman Kasir.
+                                </p>
+                                <InputError :message="form.errors.qris_static" class="mt-1" />
                             </div>
                         </div>
                     </div>
@@ -643,13 +654,9 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
                         <button
                             type="submit"
                             :disabled="form.processing"
-                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 px-6 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-500/20 transition-all hover:from-blue-800 hover:to-indigo-800 active:scale-[0.98] disabled:opacity-60 sm:w-auto"
+                            class="btn-primary w-full sm:w-auto"
                         >
-                            <svg v-if="form.processing" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                            </svg>
-                            <span>{{ form.processing ? 'Menyimpan…' : 'Simpan Pengaturan' }}</span>
+                            <span>{{ form.processing ? 'Menyimpan...' : 'Simpan Pengaturan' }}</span>
                         </button>
                     </div>
                 </div>

@@ -12,17 +12,14 @@ defineProps({ stockIn: Object });
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-lg font-semibold text-blue-900">Detail Barang Masuk</h2>
+            <h1 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Detail Barang Masuk</h1>
         </template>
 
-        <div class="mx-auto max-w-4xl space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="mx-auto max-w-4xl space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <BackButton :href="route('stock-ins.index')" label="Kembali ke Barang Masuk" />
-                <Link
-                    :href="route('stock-ins.create')"
-                    class="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-500/20 transition hover:from-blue-800 hover:to-indigo-800 active:scale-[0.98]"
-                >
-                    + Catat Lagi
+                <Link :href="route('stock-ins.create')" class="btn-primary">
+                    Catat Lagi
                 </Link>
             </div>
 

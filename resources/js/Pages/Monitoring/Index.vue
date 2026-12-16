@@ -39,12 +39,11 @@ watch([search, category, status, type, from, to], () => {
 onBeforeUnmount(() => clearTimeout(timer));
 
 const tabClass = (active) => [
-    'border-b-2 px-4 py-2 text-sm font-medium',
-    active ? 'border-blue-900 text-blue-900' : 'border-transparent text-gray-500 hover:text-gray-700',
+    'border-b-2 px-4 py-2 text-sm font-medium transition-colors',
+    active ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]',
 ];
 
-const field =
-    'rounded-md border-gray-300 text-sm shadow-sm focus:border-blue-800 focus:ring-blue-800';
+const field = 'field-input';
 </script>
 
 <template>
@@ -52,12 +51,7 @@ const field =
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center gap-2">
-                <h2 class="text-lg font-bold tracking-tight text-slate-900">Monitoring Stok</h2>
-                <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-700/10">
-                    Real-time
-                </span>
-            </div>
+            <h1 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Monitoring Stok</h1>
         </template>
 
         <div class="space-y-5">
@@ -70,7 +64,7 @@ const field =
 
             <div
                 v-if="counts.habis + counts.menipis > 0"
-                class="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-amber-900 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+                class="flex flex-col gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--warn-soft)] p-4 text-sm text-[var(--warn)] sm:flex-row sm:items-center sm:justify-between"
             >
                 <div class="flex items-center gap-2.5">
                     <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700">

@@ -8,95 +8,119 @@ useTheme();
 const page = usePage();
 const site = computed(() => page.props.site ?? {});
 const logoFailed = ref(false);
-
-const fitur = [
-    { title: 'Pantau Stok Real-time', desc: 'Notifikasi otomatis saat stok barang menipis atau habis' },
-    { title: 'Kasir & Transaksi Cepat', desc: 'Catat penjualan tunai/QRIS, barang masuk, dan barang keluar' },
-    { title: 'Kecerdasan Buatan (AI)', desc: 'Rekomendasi pengadaan & analisis tren penjualan berbasis Gemini' },
-];
 </script>
 
 <template>
-    <div class="flex min-h-screen bg-slate-50 antialiased">
-        <!-- Left Branding Panel -->
-        <aside class="guest-brand-panel relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex lg:w-1/2">
-            <!-- Decorative Glow Circles -->
-            <div class="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-blue-600/20 blur-3xl" />
-            <div class="pointer-events-none absolute -bottom-20 -right-20 h-80 w-80 rounded-full bg-indigo-600/20 blur-3xl" />
-
-            <!-- Brand Logo -->
-            <div class="relative z-10 flex items-center gap-3">
+    <div class="grid min-h-[100dvh] bg-[var(--bg)] text-[var(--ink)] antialiased lg:grid-cols-12">
+        <!-- Left Panel: Website Identity -->
+        <aside
+            class="relative hidden flex-col justify-between overflow-hidden bg-[var(--accent)] px-10 py-10 text-white lg:col-span-6 lg:flex xl:col-span-7 xl:px-16 xl:py-12"
+            style="background-image: linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px); background-size: 36px 36px;"
+        >
+            <!-- Top Brand -->
+            <div class="relative z-10 flex items-center gap-3.5">
                 <div
                     v-if="site.logo_url && !logoFailed"
-                    class="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5 shadow-md"
+                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-card)] bg-white p-1.5 shadow-sm"
                 >
                     <img
                         :src="site.logo_url"
-                        :alt="site.app_name"
+                        :alt="site.app_name || 'STOKARA'"
                         class="h-full w-full object-contain"
                         @error="logoFailed = true"
                     />
                 </div>
                 <div
                     v-else
-                    class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 text-blue-300 shadow-md"
+                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-card)] bg-white/15 text-lg font-semibold tracking-tight text-white ring-1 ring-white/25"
                 >
-                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                            d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
-                    </svg>
+                    {{ (site.app_name || 'STOKARA').slice(0, 2).toUpperCase() }}
                 </div>
-                <div>
-                    <span class="text-xl font-bold tracking-wider text-white">{{ site.app_name || 'STOKARA' }}</span>
-                    <p class="text-[11px] text-blue-300">{{ site.tagline || 'Sistem Manajemen Stok & Kasir Modern' }}</p>
+                <div class="min-w-0">
+                    <p class="truncate text-lg font-semibold tracking-tight text-white">
+                        {{ site.app_name || 'STOKARA' }}
+                    </p>
+                    <p v-if="site.store_name" class="truncate text-sm text-white/75">
+                        {{ site.store_name }}
+                    </p>
                 </div>
             </div>
 
-            <!-- Value Proposition -->
-            <div class="relative z-10 my-auto py-8">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-blue-300 ring-1 ring-white/15 mb-4">
-                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Smart Inventory Platform
-                </span>
-                <h2 class="text-3xl font-extrabold leading-tight text-white lg:text-4xl">
-                    Kelola Stok Cerdas,<br />Kendalikan Bisnis Anda.
-                </h2>
-                <p class="mt-4 text-sm text-slate-300 max-w-md">
-                    Otomatisasi pencatatan inventaris dan penjualan sembako/toko dengan bantuan analisis AI yang praktis dan efisien.
+            <!-- Middle Identity & Highlights -->
+            <div class="relative z-10 my-auto max-w-lg py-10">
+                <p class="text-xs font-medium uppercase tracking-[0.14em] text-white/70">
+                    Sistem Manajemen Toko
+                </p>
+                <h1 class="mt-3 text-3xl font-semibold leading-tight tracking-[-0.02em] text-white xl:text-[36px]">
+                    {{ site.tagline || 'Kelola stok, kasir, dan laporan toko dalam satu layar.' }}
+                </h1>
+                <p class="mt-4 text-[15px] leading-relaxed text-white/80">
+                    Dirancang untuk operasional harian toko sembako dan ritel: pencatatan transaksi cepat, pemantauan stok minimum otomatis, hingga rekomendasi pengadaan barang.
                 </p>
 
-                <div class="mt-8 space-y-4">
-                    <div
-                        v-for="item in fitur"
-                        :key="item.title"
-                        class="flex items-start gap-3.5 rounded-xl border border-white/5 bg-white/5 p-3.5 backdrop-blur-xs transition-all hover:bg-white/10 hover:translate-x-1"
-                    >
-                        <div class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                            </svg>
-                        </div>
-                        <div>
-                            <p class="text-sm font-semibold text-white">{{ item.title }}</p>
-                            <p class="text-xs text-slate-300/80">{{ item.desc }}</p>
-                        </div>
+                <dl class="mt-8 grid gap-4 border-t border-white/15 pt-7 sm:grid-cols-3">
+                    <div>
+                        <dt class="text-[13px] font-semibold text-white">Kasir Cepat</dt>
+                        <dd class="mt-1 text-xs leading-relaxed text-white/70">
+                            Scan barcode, hitung kembalian otomatis, dan cetak struk instan.
+                        </dd>
                     </div>
-                </div>
+                    <div>
+                        <dt class="text-[13px] font-semibold text-white">Stok Terpantau</dt>
+                        <dd class="mt-1 text-xs leading-relaxed text-white/70">
+                            Konversi satuan kemasan dan peringatan stok menipis secara langsung.
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-[13px] font-semibold text-white">Analisis AI</dt>
+                        <dd class="mt-1 text-xs leading-relaxed text-white/70">
+                            Prioritas belanja ulang dan deteksi barang perputaran lambat.
+                        </dd>
+                    </div>
+                </dl>
             </div>
 
-            <!-- Footer Note -->
-            <p class="relative z-10 text-xs text-slate-400">
-                &copy; {{ new Date().getFullYear() }} {{ site.app_name || 'STOKARA' }} · Inventory Management · POS · AI Assistant
-            </p>
+            <!-- Bottom Footer Info -->
+            <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-5 text-xs text-white/70">
+                <span>{{ site.store_name || site.app_name || 'STOKARA' }}</span>
+                <span v-if="site.address || site.phone">
+                    {{ [site.address, site.phone].filter(Boolean).join(' · ') }}
+                </span>
+            </div>
         </aside>
 
-        <!-- Right Content / Form Container -->
-        <main class="flex w-full items-center justify-center p-6 sm:p-12 lg:w-1/2">
-            <div class="w-full max-w-md">
-                <div class="rounded-2xl border border-slate-100 bg-white p-8 shadow-[0_10px_35px_-5px_rgba(15,23,42,0.08)] sm:p-10">
-                    <slot />
+        <!-- Right Panel: Auth Form -->
+        <div class="flex flex-col justify-center px-5 py-10 sm:px-8 lg:col-span-6 lg:px-12 xl:col-span-5 xl:px-16">
+            <div class="mx-auto w-full max-w-[400px]">
+                <!-- Mobile Brand Header (shown only below lg) -->
+                <div class="mb-7 flex items-center gap-3 lg:hidden">
+                    <img
+                        v-if="site.logo_url && !logoFailed"
+                        :src="site.logo_url"
+                        :alt="site.app_name || 'STOKARA'"
+                        class="h-10 w-10 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] object-contain p-1"
+                        @error="logoFailed = true"
+                    />
+                    <div
+                        v-else
+                        class="flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent)] text-sm font-semibold text-white"
+                    >
+                        {{ (site.app_name || 'STOKARA').slice(0, 2).toUpperCase() }}
+                    </div>
+                    <div class="min-w-0">
+                        <p class="truncate text-base font-semibold tracking-tight text-[var(--ink)]">
+                            {{ site.app_name || 'STOKARA' }}
+                        </p>
+                        <p v-if="site.store_name" class="truncate text-xs text-[var(--ink-2)]">
+                            {{ site.store_name }}
+                        </p>
+                    </div>
                 </div>
+
+                <main class="surface-card p-6 sm:p-8">
+                    <slot />
+                </main>
             </div>
-        </main>
+        </div>
     </div>
 </template>

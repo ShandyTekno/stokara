@@ -30,8 +30,7 @@ function reset() {
     to.value = '';
 }
 
-const field =
-    'rounded-xl border-slate-300 text-sm shadow-xs focus:border-blue-600 focus:ring-blue-600';
+const field = 'field-input';
 </script>
 
 <template>
@@ -39,12 +38,7 @@ const field =
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center gap-2">
-                <h2 class="text-lg font-bold tracking-tight text-slate-900">Log Aktivitas</h2>
-                <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-700/10">
-                    Audit Trail
-                </span>
-            </div>
+            <h1 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Log Aktivitas</h1>
         </template>
 
         <div class="space-y-5">
@@ -67,7 +61,7 @@ const field =
                 </div>
                 <button
                     type="button"
-                    class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 active:scale-95 transition-all"
+                    class="btn-secondary"
                     @click="reset"
                 >
                     Reset Filter

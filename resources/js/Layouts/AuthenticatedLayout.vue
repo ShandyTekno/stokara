@@ -1,14 +1,10 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavIcon from '@/Components/NavIcon.vue';
-import { activeTheme, useTheme } from '@/composables/useTheme';
-
-const props = defineProps({
-    hideSidebar: { type: Boolean, default: false },
-});
+import { useTheme } from '@/composables/useTheme';
 
 useTheme();
 
@@ -21,246 +17,215 @@ const isAdmin = computed(() => user.value?.role === 'admin');
 const sidebarOpen = ref(false);
 const logoFailed = ref(false);
 
-const sidebarStyle = computed(() => activeTheme.value?.sidebar_style ?? site.value?.settings?.sidebar_style ?? 'dark');
-const isLightSidebar = computed(() => sidebarStyle.value === 'light');
-
-const sidebarBgClass = computed(() => {
-    if (sidebarStyle.value === 'light') {
-        return 'sidebar-light border-slate-200 text-slate-800';
-    }
-    if (sidebarStyle.value === 'colored') {
-        return 'sidebar-colored border-white/10 text-white';
-    }
-    return 'sidebar-dark border-slate-800/50 text-white';
-});
-
-const menu = [
-    { label: 'Dashboard', route: 'dashboard', pattern: 'dashboard', icon: 'home' },
-    { label: 'Data Barang', route: 'products.index', pattern: 'products.*', icon: 'box' },
-    { label: 'Kategori', route: 'categories.index', pattern: 'categories.*', icon: 'tag', adminOnly: true },
-    { label: 'Pemasok', route: 'suppliers.index', pattern: 'suppliers.*', icon: 'users', adminOnly: true },
-    { label: 'Barang Masuk', route: 'stock-ins.index', pattern: 'stock-ins.*', icon: 'download' },
-    { label: 'Barang Keluar', route: 'stock-outs.index', pattern: 'stock-outs.*', icon: 'upload' },
-    { label: 'Penjualan (Kasir)', route: 'sales.create', pattern: 'sales.*', icon: 'cart' },
-    { label: 'Monitoring Stok', route: 'monitoring.index', pattern: 'monitoring.*', icon: 'chart' },
-    { label: 'Stock Opname', route: 'stock-opnames.index', pattern: 'stock-opnames.*', icon: 'clipboard', adminOnly: true },
-    { label: 'AI Assistant', route: 'ai.assistant', pattern: 'ai.assistant*', icon: 'chat', adminOnly: true },
-    { label: 'Analisis AI', route: 'ai.analysis', pattern: 'ai.analysis*', icon: 'sparkles', adminOnly: true },
-    { label: 'Laporan', route: 'reports.index', pattern: 'reports.*', icon: 'document', adminOnly: true },
-    { label: 'Pengguna', route: 'users.index', pattern: 'users.*', icon: 'users', adminOnly: true },
-    { label: 'Aktivitas', route: 'activities.index', pattern: 'activities.*', icon: 'clock', adminOnly: true },
-    { label: 'Pengaturan', route: 'settings.edit', pattern: 'settings.*', icon: 'cog', adminOnly: true },
+const adminGroups = [
+    {
+        label: null,
+        items: [
+            { label: 'Dashboard', route: 'dashboard', pattern: 'dashboard', icon: 'home' },
+            { label: 'Kasir', route: 'sales.create', pattern: 'sales.*', icon: 'cart', primary: true },
+        ],
+    },
+    {
+        label: 'OPERASIONAL STOK',
+        items: [
+            { label: 'Monitoring Stok', route: 'monitoring.index', pattern: 'monitoring.*', icon: 'chart' },
+            { label: 'Barang Masuk', route: 'stock-ins.index', pattern: 'stock-ins.*', icon: 'download' },
+            { label: 'Barang Keluar', route: 'stock-outs.index', pattern: 'stock-outs.*', icon: 'upload' },
+            { label: 'Stock Opname', route: 'stock-opnames.index', pattern: 'stock-opnames.*', icon: 'clipboard' },
+        ],
+    },
+    {
+        label: 'DATA MASTER',
+        items: [
+            { label: 'Data Barang', route: 'products.index', pattern: 'products.*', icon: 'box' },
+            { label: 'Kategori', route: 'categories.index', pattern: 'categories.*', icon: 'tag' },
+            { label: 'Pemasok', route: 'suppliers.index', pattern: 'suppliers.*', icon: 'users' },
+        ],
+    },
+    {
+        label: 'ANALISIS',
+        items: [
+            { label: 'Analisis AI', route: 'ai.analysis', pattern: 'ai.analysis*', icon: 'sparkles' },
+            { label: 'AI Assistant', route: 'ai.assistant', pattern: 'ai.assistant*', icon: 'chat' },
+            { label: 'Laporan', route: 'reports.index', pattern: 'reports.*', icon: 'document' },
+        ],
+    },
+    {
+        label: 'ADMIN',
+        items: [
+            { label: 'Pengguna', route: 'users.index', pattern: 'users.*', icon: 'users' },
+            { label: 'Aktivitas', route: 'activities.index', pattern: 'activities.*', icon: 'clock' },
+            { label: 'Pengaturan', route: 'settings.edit', pattern: 'settings.*', icon: 'cog' },
+        ],
+    },
 ];
 
-const visibleMenu = computed(() =>
-    menu
-        .filter((i) => !i.adminOnly || isAdmin.value)
-        .map((i) => {
-            const ready = !i.soon && route().has(i.route);
-            return { ...i, ready, active: ready && route().current(i.pattern) };
-        }),
-);
+// DESIGN.md §5: Karyawan hanya melihat Kasir, Monitoring Stok, Barang Masuk, Barang Keluar
+const karyawanGroups = [
+    {
+        label: null,
+        items: [
+            { label: 'Kasir', route: 'sales.create', pattern: 'sales.*', icon: 'cart', primary: true },
+        ],
+    },
+    {
+        label: 'OPERASIONAL STOK',
+        items: [
+            { label: 'Monitoring Stok', route: 'monitoring.index', pattern: 'monitoring.*', icon: 'chart' },
+            { label: 'Barang Masuk', route: 'stock-ins.index', pattern: 'stock-ins.*', icon: 'download' },
+            { label: 'Barang Keluar', route: 'stock-outs.index', pattern: 'stock-outs.*', icon: 'upload' },
+        ],
+    },
+];
 
-const roleLabel = computed(() => (isAdmin.value ? 'Admin / Pemilik' : 'Karyawan'));
+const visibleGroups = computed(() => {
+    const groups = isAdmin.value ? adminGroups : karyawanGroups;
+    return groups.map((group) => ({
+        ...group,
+        items: group.items
+            .filter((i) => route().has(i.route))
+            .map((i) => ({
+                ...i,
+                active: route().current(i.pattern),
+            })),
+    }));
+});
+
+const roleLabel = computed(() => (isAdmin.value ? 'Admin' : 'Karyawan'));
+
+function onKeydown(e) {
+    if (e.key === 'Escape' && sidebarOpen.value) {
+        sidebarOpen.value = false;
+    }
+}
+onMounted(() => window.addEventListener('keydown', onKeydown));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <template>
-    <div class="min-h-screen bg-slate-50/70 antialiased">
-        <!-- Backdrop overlay -->
+    <div class="min-h-[100dvh] bg-[var(--bg)] text-[var(--ink)] antialiased">
+        <!-- Overlay -->
         <div
             v-if="sidebarOpen"
-            class="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-xs transition-opacity"
+            class="fixed inset-0 z-30 bg-black/30 transition-opacity duration-150"
             @click="sidebarOpen = false"
         />
 
-        <!-- Sleek modern sidebar drawer -->
+        <!-- Sidebar Drawer -->
         <aside
             :class="[
-                'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r shadow-2xl transition-all duration-300 ease-out print:hidden',
-                sidebarBgClass,
+                'fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] text-[var(--sidebar-ink)] transition-transform duration-150 ease-out print:hidden',
                 sidebarOpen ? 'translate-x-0' : '-translate-x-full',
             ]"
+            aria-label="Navigasi utama"
         >
-            <!-- Logo Section -->
-            <div
-                :class="[
-                    'flex h-16 items-center justify-between gap-2 border-b px-5',
-                    isLightSidebar ? 'border-slate-100' : 'border-white/10',
-                ]"
-            >
-                <div class="flex min-w-0 items-center gap-3">
-                    <div
+            <!-- Store Brand -->
+            <div class="flex h-14 items-center justify-between gap-2 border-b border-[var(--sidebar-border)] px-4">
+                <div class="flex min-w-0 items-center gap-2.5">
+                    <img
                         v-if="site.logo_url && !logoFailed"
-                        class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-xs ring-1 ring-slate-200/70"
-                    >
-                        <img
-                            :src="site.logo_url"
-                            :alt="site.app_name"
-                            class="h-full w-full object-contain"
-                            @error="logoFailed = true"
-                        />
-                    </div>
-                    <div
-                        v-else
-                        :class="[
-                            'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-xs',
-                            isLightSidebar
-                                ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
-                                : 'bg-white/15 text-blue-300 ring-1 ring-white/20',
-                        ]"
-                    >
-                        <NavIcon name="box" class="h-5 w-5" />
-                    </div>
+                        :src="site.logo_url"
+                        :alt="site.app_name || 'STOKARA'"
+                        class="h-7 w-7 shrink-0 rounded-[6px] border border-[var(--sidebar-border)] bg-white object-contain"
+                        @error="logoFailed = true"
+                    />
                     <div class="min-w-0">
-                        <p
-                            :class="[
-                                'truncate font-bold tracking-wide leading-tight',
-                                isLightSidebar ? 'text-slate-900' : 'text-white',
-                            ]"
-                        >
+                        <p class="truncate text-sm font-semibold tracking-tight text-[var(--sidebar-ink)]">
                             {{ site.app_name || 'STOKARA' }}
                         </p>
-                        <p
-                            :class="[
-                                'truncate text-xs',
-                                isLightSidebar ? 'text-slate-500' : 'text-blue-300/85',
-                            ]"
-                        >
+                        <p class="truncate text-[12px] text-[var(--sidebar-ink-3)]">
                             {{ site.store_name || user?.store?.name || 'Toko' }}
                         </p>
                     </div>
                 </div>
                 <button
                     type="button"
-                    :class="[
-                        'rounded-lg p-1.5 transition-colors',
-                        isLightSidebar
-                            ? 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
-                            : 'text-white/60 hover:bg-white/10 hover:text-white',
-                    ]"
-                    title="Tutup Menu"
+                    class="flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--sidebar-ink-2)] transition-colors duration-150 hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-ink)]"
+                    aria-label="Tutup menu navigasi"
                     @click="sidebarOpen = false"
                 >
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
 
-            <!-- Navigation Links -->
-            <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-                <template v-for="item in visibleMenu" :key="item.route">
-                    <Link
-                        v-if="item.ready"
-                        :href="route(item.route)"
-                        :class="[
-                            'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
-                            item.active
-                                ? isLightSidebar
-                                    ? 'bg-blue-50 font-semibold text-blue-700 shadow-xs before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-1 before:rounded-r-full before:bg-blue-600'
-                                    : 'bg-white/15 font-semibold text-white shadow-xs backdrop-blur-xs before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-1 before:rounded-r-full before:bg-white'
-                                : isLightSidebar
-                                    ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 hover:translate-x-1'
-                                    : 'text-white/75 hover:bg-white/10 hover:text-white hover:translate-x-1',
-                        ]"
-                        @click="sidebarOpen = false"
-                    >
-                        <NavIcon
-                            :name="item.icon"
-                            :class="[
-                                'h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110',
-                                item.active
-                                    ? isLightSidebar
-                                        ? 'text-blue-700'
-                                        : 'text-white'
-                                    : isLightSidebar
-                                        ? 'text-slate-400 group-hover:text-blue-600'
-                                        : 'text-white/60 group-hover:text-white',
-                            ]"
-                        />
-                        <span>{{ item.label }}</span>
-                    </Link>
-                    <div
-                        v-else
-                        class="flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500"
-                        title="Tersedia di tahap berikutnya"
-                    >
-                        <NavIcon :name="item.icon" class="h-5 w-5 shrink-0 opacity-40" />
-                        <span>{{ item.label }}</span>
-                        <span class="ml-auto rounded-md bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-400">
-                            Segera
-                        </span>
-                    </div>
-                </template>
-            </nav>
-
-            <!-- Bottom User Card in Sidebar -->
-            <div :class="['border-t p-3', isLightSidebar ? 'border-slate-100' : 'border-white/10']">
+            <!-- Grouped Navigation -->
+            <nav class="flex-1 overflow-y-auto px-3 py-3">
                 <div
-                    :class="[
-                        'flex items-center gap-3 rounded-xl p-2.5',
-                        isLightSidebar ? 'bg-slate-50 border border-slate-100' : 'bg-white/10',
-                    ]"
+                    v-for="(group, gi) in visibleGroups"
+                    :key="group.label ?? gi"
+                    :class="gi > 0 ? 'mt-4' : ''"
                 >
-                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-sm font-bold text-white shadow-xs">
-                        {{ user?.name?.charAt(0).toUpperCase() }}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <p
+                    <p
+                        v-if="group.label"
+                        class="mb-1 px-2.5 text-[11px] font-medium tracking-wide text-[var(--sidebar-ink-3)]"
+                    >
+                        {{ group.label }}
+                    </p>
+                    <div class="space-y-0.5">
+                        <Link
+                            v-for="item in group.items"
+                            :key="item.route"
+                            :href="route(item.route)"
                             :class="[
-                                'truncate text-xs font-semibold',
-                                isLightSidebar ? 'text-slate-800' : 'text-white',
+                                'flex min-h-[36px] items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-[14px] transition-colors duration-150',
+                                item.primary && !item.active
+                                    ? 'bg-[var(--sidebar-primary-bg)] font-medium text-[var(--sidebar-primary-ink)] hover:opacity-90'
+                                    : item.active
+                                        ? 'bg-[var(--sidebar-active-bg)] font-medium text-[var(--sidebar-active-ink)]'
+                                        : 'text-[var(--sidebar-ink-2)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-ink)]',
                             ]"
+                            @click="sidebarOpen = false"
                         >
-                            {{ user?.name }}
-                        </p>
-                        <span
-                            :class="[
-                                'inline-flex items-center gap-1 text-[11px]',
-                                isLightSidebar ? 'text-slate-500' : 'text-white/75',
-                            ]"
-                        >
-                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                            {{ roleLabel }}
-                        </span>
+                            <NavIcon :name="item.icon" class="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                            <span class="truncate">{{ item.label }}</span>
+                        </Link>
                     </div>
                 </div>
+            </nav>
+
+            <!-- User Footer (no green dot) -->
+            <div class="border-t border-[var(--sidebar-border)] px-4 py-3">
+                <p class="truncate text-[13px] font-medium text-[var(--sidebar-ink)]">{{ user?.name }}</p>
+                <p class="text-[12px] text-[var(--sidebar-ink-3)]">{{ roleLabel }}</p>
             </div>
         </aside>
 
         <!-- Main Workspace -->
-        <div class="pl-0 print:pl-0">
-            <!-- Modern Glass Header -->
-            <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/80 backdrop-blur-md px-4 sm:px-6 shadow-xs print:hidden">
-                <div class="flex items-center gap-3 min-w-0">
+        <div class="flex min-h-[100dvh] flex-col print:block">
+            <!-- 56px Solid Header (no backdrop-blur, no decorative badges) -->
+            <header class="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 print:hidden">
+                <div class="flex min-w-0 items-center gap-3">
                     <button
                         type="button"
-                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-all hover:border-slate-300 hover:bg-slate-50 hover:text-blue-700 active:scale-95"
-                        title="Buka Menu Navigasi"
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                        :aria-expanded="sidebarOpen"
+                        aria-label="Buka menu navigasi"
                         @click="sidebarOpen = true"
                     >
-                        <NavIcon name="menu" class="h-5 w-5" />
+                        <NavIcon name="menu" class="h-[18px] w-[18px]" aria-hidden="true" />
                     </button>
                     <div class="min-w-0 truncate">
                         <slot name="header" />
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2.5">
-                    <!-- Stock Alerts Notification Bell -->
+                <div class="flex items-center gap-2">
+                    <!-- Stock Notification Bell (badge only when count > 0) -->
                     <Dropdown align="right" width="80">
                         <template #trigger>
                             <button
                                 type="button"
-                                class="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-all hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
-                                title="Notifikasi Stok Kritis"
+                                class="relative flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                                aria-label="Notifikasi stok"
                             >
-                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
                                 </svg>
                                 <span
                                     v-if="stockAlerts.count > 0"
-                                    class="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white shadow-xs ring-2 ring-white"
+                                    class="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 font-mono text-[10px] font-medium text-white"
                                 >
                                     {{ stockAlerts.count > 99 ? '99+' : stockAlerts.count }}
                                 </span>
@@ -268,43 +233,36 @@ const roleLabel = computed(() => (isAdmin.value ? 'Admin / Pemilik' : 'Karyawan'
                         </template>
                         <template #content>
                             <div class="w-80 max-w-[90vw]">
-                                <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                                <div class="flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5">
                                     <div>
-                                        <p class="text-xs font-bold uppercase tracking-wider text-slate-800">Notifikasi Stok</p>
-                                        <p class="text-[11px] text-slate-500">
+                                        <p class="text-[13px] font-semibold text-[var(--ink)]">Notifikasi stok</p>
+                                        <p class="text-[12px] text-[var(--ink-3)]">
                                             {{ stockAlerts.out_of_stock }} habis · {{ stockAlerts.low_stock }} menipis
                                         </p>
                                     </div>
-                                    <span
-                                        v-if="stockAlerts.count > 0"
-                                        class="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700"
-                                    >
-                                        {{ stockAlerts.count }}
-                                    </span>
                                 </div>
 
-                                <div v-if="!stockAlerts.items.length" class="px-4 py-6 text-center">
-                                    <p class="text-xs font-semibold text-emerald-700">Semua stok aman</p>
-                                    <p class="mt-0.5 text-[11px] text-slate-400">Tidak ada barang di bawah batas minimum.</p>
+                                <div v-if="!stockAlerts.items.length" class="px-4 py-5 text-center text-[13px] text-[var(--ink-2)]">
+                                    Semua stok berada di atas batas minimum.
                                 </div>
 
-                                <div v-else class="max-h-64 divide-y divide-slate-100 overflow-y-auto">
+                                <div v-else class="max-h-64 divide-y divide-[var(--border)] overflow-y-auto">
                                     <Link
                                         v-for="item in stockAlerts.items"
                                         :key="item.id"
                                         :href="route('products.show', item.id)"
-                                        class="flex items-center justify-between gap-2 px-4 py-2.5 transition hover:bg-slate-50"
+                                        class="flex items-center justify-between gap-2 px-4 py-2.5 transition-colors duration-150 hover:bg-[var(--surface-2)]"
                                     >
                                         <div class="min-w-0">
-                                            <p class="truncate text-xs font-semibold text-slate-800">{{ item.name }}</p>
-                                            <p class="font-mono text-[11px] text-slate-400">{{ item.code }}</p>
+                                            <p class="truncate text-[13px] font-medium text-[var(--ink)]">{{ item.name }}</p>
+                                            <p class="sku-code">{{ item.code }}</p>
                                         </div>
                                         <span
                                             :class="[
-                                                'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold',
+                                                'shrink-0 rounded-full px-2 py-0.5 font-mono text-[12px] font-medium',
                                                 item.stock <= 0
-                                                    ? 'bg-rose-50 text-rose-700'
-                                                    : 'bg-amber-50 text-amber-700',
+                                                    ? 'bg-[var(--danger-soft)] text-[var(--danger)]'
+                                                    : 'bg-[var(--warn-soft)] text-[var(--warn)]',
                                             ]"
                                         >
                                             {{ item.stock }} {{ item.unit }}
@@ -312,40 +270,39 @@ const roleLabel = computed(() => (isAdmin.value ? 'Admin / Pemilik' : 'Karyawan'
                                     </Link>
                                 </div>
 
-                                <div class="border-t border-slate-100 p-2">
+                                <div class="border-t border-[var(--border)] p-2">
                                     <Link
                                         :href="route('monitoring.index')"
-                                        class="block rounded-lg py-1.5 text-center text-xs font-semibold text-blue-700 transition hover:bg-blue-50"
+                                        class="block rounded-[6px] py-1.5 text-center text-[13px] font-medium text-[var(--accent)] transition-colors duration-150 hover:bg-[var(--accent-soft)]"
                                     >
-                                        Lihat Semua di Monitoring Stok →
+                                        Buka Monitoring Stok
                                     </Link>
                                 </div>
                             </div>
                         </template>
                     </Dropdown>
 
+                    <!-- User Dropdown -->
                     <Dropdown align="right" width="48">
                         <template #trigger>
                             <button
                                 type="button"
-                                class="flex items-center gap-2.5 rounded-full border border-slate-200/80 bg-white py-1 pl-1.5 pr-3 text-sm text-slate-700 shadow-xs transition-all hover:border-slate-300 hover:bg-slate-50"
+                                class="flex h-9 items-center gap-2 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface-2)]"
                             >
-                                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-tr from-blue-700 to-indigo-600 text-xs font-bold text-white">
-                                    {{ user?.name?.charAt(0).toUpperCase() }}
-                                </span>
-                                <span class="hidden font-medium sm:block">{{ user?.name }}</span>
-                                <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                <span class="hidden sm:inline">{{ user?.name }}</span>
+                                <span class="sm:hidden">{{ user?.name?.charAt(0).toUpperCase() }}</span>
+                                <svg class="h-3.5 w-3.5 text-[var(--ink-3)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                                 </svg>
                             </button>
                         </template>
                         <template #content>
-                            <div class="px-4 py-2 border-b border-slate-100 sm:hidden">
-                                <p class="text-xs text-slate-400">Masuk sebagai</p>
-                                <p class="truncate text-sm font-semibold text-slate-800">{{ user?.name }}</p>
+                            <div class="border-b border-[var(--border)] px-4 py-2 sm:hidden">
+                                <p class="truncate text-[13px] font-medium text-[var(--ink)]">{{ user?.name }}</p>
+                                <p class="text-[12px] text-[var(--ink-3)]">{{ roleLabel }}</p>
                             </div>
                             <DropdownLink :href="route('profile.edit')">Profil Saya</DropdownLink>
-                            <DropdownLink v-if="isAdmin" :href="route('settings.edit')">Pengaturan Website</DropdownLink>
+                            <DropdownLink v-if="isAdmin" :href="route('settings.edit')">Pengaturan</DropdownLink>
                             <DropdownLink :href="route('logout')" method="post" as="button">Keluar</DropdownLink>
                         </template>
                     </Dropdown>
@@ -353,25 +310,20 @@ const roleLabel = computed(() => (isAdmin.value ? 'Admin / Pemilik' : 'Karyawan'
             </header>
 
             <!-- Page Content -->
-            <main class="p-4 sm:p-6 lg:p-8 animate-fade-in">
-                <!-- Flash Messages -->
+            <main class="flex-1 p-3 sm:p-6">
                 <div
                     v-if="flash.success"
-                    class="mb-6 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm font-medium text-emerald-800 shadow-xs"
+                    role="status"
+                    class="mb-4 rounded-[8px] border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-3 text-[14px] font-medium text-[var(--accent)]"
                 >
-                    <svg class="h-5 w-5 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span>{{ flash.success }}</span>
+                    {{ flash.success }}
                 </div>
                 <div
                     v-if="flash.error"
-                    class="mb-6 flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50/90 p-4 text-sm font-medium text-rose-800 shadow-xs"
+                    role="alert"
+                    class="mb-4 rounded-[8px] border border-[var(--danger)] bg-[var(--danger-soft)] px-4 py-3 text-[14px] font-medium text-[var(--danger)]"
                 >
-                    <svg class="h-5 w-5 shrink-0 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                    <span>{{ flash.error }}</span>
+                    {{ flash.error }}
                 </div>
 
                 <slot />

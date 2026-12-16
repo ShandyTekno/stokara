@@ -15,17 +15,13 @@ const imageFailed = ref(false);
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-lg font-semibold text-blue-900">Detail Barang</h2>
+            <h1 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Detail Barang</h1>
         </template>
 
-        <div class="mx-auto max-w-4xl space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="mx-auto max-w-4xl space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <BackButton :href="route('products.index')" label="Kembali ke Data Barang" />
-                <Link
-                    v-if="can.manage"
-                    :href="route('products.edit', product.id)"
-                    class="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-500/20 transition hover:from-blue-800 hover:to-indigo-800 active:scale-[0.98]"
-                >
+                <Link v-if="can.manage" :href="route('products.edit', product.id)" class="btn-primary">
                     Ubah Barang
                 </Link>
             </div>
