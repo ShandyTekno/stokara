@@ -6,6 +6,7 @@ use App\Http\Requests\SettingUpdateRequest;
 use App\Models\Store;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,9 +19,9 @@ class SettingController extends Controller
 
         return Inertia::render('Settings/Edit', [
             'store' => [
-                'app_name' => $store->app_name ?: config('app.name', 'STOKARA'),
+                'app_name' => config('app.name', 'STOKARA'),
                 'name' => $store->name,
-                'tagline' => $store->tagline ?: 'Sistem Manajemen Stok & Kasir Modern',
+                'tagline' => $store->tagline ?: 'Kelola Stok, Kendalikan Bisnis.',
                 'phone' => $store->phone ?? '',
                 'address' => $store->address ?? '',
                 'logo_url' => $store->logo_url,
@@ -56,7 +57,6 @@ class SettingController extends Controller
         }
 
         $store->update([
-            'app_name' => $data['app_name'],
             'name' => $data['name'],
             'tagline' => $data['tagline'] ?? null,
             'phone' => $data['phone'] ?? null,
@@ -74,8 +74,10 @@ class SettingController extends Controller
             ],
         ]);
 
+        Cookie::queue(Store::LAST_STORE_COOKIE, (string) $store->id, Store::LAST_STORE_COOKIE_MINUTES);
+
         return redirect()->route('settings.edit')
-            ->with('success', 'Pengaturan website berhasil disimpan.');
+            ->with('success', 'Pengaturan toko berhasil disimpan.');
     }
 
     public function reset(Request $request): RedirectResponse

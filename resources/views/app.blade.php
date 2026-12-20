@@ -2,7 +2,9 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="theme-color" content="#1d4ed8">
+        <link rel="icon" type="image/jpeg" href="/images/stokara-logo.jpg">
 
         <title inertia>{{ config('app.name', 'STOKARA') }}</title>
 

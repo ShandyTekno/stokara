@@ -204,7 +204,7 @@ const handleOtpInput = (event) => {
                         type="text"
                         required
                         autofocus
-                        class="field-input block w-full py-2"
+                        class="field-input block min-h-[44px] w-full py-2 text-base sm:min-h-[40px] sm:text-sm"
                         placeholder="Contoh: Toko Berkah Jaya"
                     />
                     <InputError class="mt-1" :message="form.errors.store_name" />
@@ -216,9 +216,10 @@ const handleOtpInput = (event) => {
                         id="phone"
                         v-model="form.phone"
                         type="tel"
+                        inputmode="tel"
                         required
                         autocomplete="tel"
-                        class="field-input block w-full py-2"
+                        class="field-input block min-h-[44px] w-full py-2 text-base sm:min-h-[40px] sm:text-sm"
                         placeholder="081234567890"
                     />
                     <InputError class="mt-1" :message="form.errors.phone" />
@@ -232,7 +233,7 @@ const handleOtpInput = (event) => {
                     v-model="form.address"
                     rows="2"
                     required
-                    class="field-input block w-full resize-none py-2"
+                    class="field-input block w-full resize-none py-2 text-base sm:text-sm"
                     placeholder="Jl. Merdeka No. 12, Kec. Sukajadi, Kota Bandung"
                 />
                 <InputError class="mt-1" :message="form.errors.address" />
@@ -248,7 +249,7 @@ const handleOtpInput = (event) => {
                             type="text"
                             required
                             autocomplete="name"
-                            class="field-input block w-full py-2"
+                            class="field-input block min-h-[44px] w-full py-2 text-base sm:min-h-[40px] sm:text-sm"
                             placeholder="Nama pemilik toko"
                         />
                         <InputError class="mt-1" :message="form.errors.name" />
@@ -260,9 +261,10 @@ const handleOtpInput = (event) => {
                             id="email"
                             v-model="form.email"
                             type="email"
+                            inputmode="email"
                             required
                             autocomplete="username"
-                            class="field-input block w-full py-2"
+                            class="field-input block min-h-[44px] w-full py-2 text-base sm:min-h-[40px] sm:text-sm"
                             placeholder="nama@gmail.com"
                         />
                         <InputError class="mt-1" :message="form.errors.email" />
@@ -280,7 +282,7 @@ const handleOtpInput = (event) => {
                             :type="showPassword ? 'text' : 'password'"
                             required
                             autocomplete="new-password"
-                            class="field-input block w-full py-2 pr-14"
+                            class="field-input block min-h-[44px] w-full py-2 pr-14 text-base sm:min-h-[40px] sm:text-sm"
                             placeholder="Min. 8 karakter"
                         />
                         <button
@@ -303,7 +305,7 @@ const handleOtpInput = (event) => {
                             :type="showPasswordConfirm ? 'text' : 'password'"
                             required
                             autocomplete="new-password"
-                            class="field-input block w-full py-2 pr-14"
+                            class="field-input block min-h-[44px] w-full py-2 pr-14 text-base sm:min-h-[40px] sm:text-sm"
                             placeholder="Ketik ulang sandi"
                         />
                         <button
@@ -365,7 +367,7 @@ const handleOtpInput = (event) => {
                     required
                     autofocus
                     autocomplete="one-time-code"
-                    class="field-input block w-full py-3 text-center font-mono text-2xl font-semibold tracking-[0.45em]"
+                    class="field-input block min-h-[52px] w-full py-3 text-center font-mono text-xl font-semibold tracking-[0.32em] sm:text-2xl sm:tracking-[0.45em]"
                     placeholder="000000"
                     @input="handleOtpInput"
                 />

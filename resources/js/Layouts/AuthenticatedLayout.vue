@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavIcon from '@/Components/NavIcon.vue';
+import OnboardingGuide from '@/Components/OnboardingGuide.vue';
 import { useTheme } from '@/composables/useTheme';
 
 useTheme();
@@ -16,6 +17,31 @@ const stockAlerts = computed(() => page.props.stockAlerts ?? { count: 0, low_sto
 const isAdmin = computed(() => user.value?.role === 'admin');
 const sidebarOpen = ref(false);
 const logoFailed = ref(false);
+const guideOpen = ref(false);
+const guideFirstTime = ref(false);
+
+const openManualGuide = () => {
+    guideFirstTime.value = false;
+    guideOpen.value = true;
+};
+
+const closeGuide = () => {
+    guideOpen.value = false;
+};
+
+const completeOnboarding = () => {
+    guideOpen.value = false;
+    guideFirstTime.value = false;
+
+    router.post(
+        route('onboarding.complete'),
+        {},
+        {
+            preserveScroll: true,
+            preserveState: true,
+        },
+    );
+};
 
 const adminGroups = [
     {
@@ -98,7 +124,14 @@ function onKeydown(e) {
         sidebarOpen.value = false;
     }
 }
-onMounted(() => window.addEventListener('keydown', onKeydown));
+onMounted(() => {
+    window.addEventListener('keydown', onKeydown);
+
+    if (user.value && !user.value.onboarding_completed) {
+        guideFirstTime.value = true;
+        guideOpen.value = true;
+    }
+});
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
@@ -212,6 +245,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 </div>
 
                 <div class="flex items-center gap-2">
+                    <!-- Panduan Penggunaan Button -->
+                    <button
+                        type="button"
+                        title="Panduan Penggunaan"
+                        aria-label="Buka panduan penggunaan"
+                        class="flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                        @click="openManualGuide"
+                    >
+                        <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
+                        </svg>
+                    </button>
+
                     <!-- Stock Notification Bell (badge only when count > 0) -->
                     <Dropdown align="right" width="80">
                         <template #trigger>
@@ -303,6 +349,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                             </div>
                             <DropdownLink :href="route('profile.edit')">Profil Saya</DropdownLink>
                             <DropdownLink v-if="isAdmin" :href="route('settings.edit')">Pengaturan</DropdownLink>
+                            <button
+                                type="button"
+                                class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 transition duration-150 ease-in-out hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
+                                @click="openManualGuide"
+                            >
+                                Panduan Penggunaan
+                            </button>
                             <DropdownLink :href="route('logout')" method="post" as="button">Keluar</DropdownLink>
                         </template>
                     </Dropdown>
@@ -329,5 +382,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                 <slot />
             </main>
         </div>
+
+        <OnboardingGuide
+            :show="guideOpen"
+            :is-admin="isAdmin"
+            :first-time="guideFirstTime"
+            :store-name="site.store_name || 'Toko Anda'"
+            :user-name="user?.name || 'Pengguna'"
+            @close="closeGuide"
+            @complete="completeOnboarding"
+        />
     </div>
 </template>

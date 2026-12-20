@@ -33,6 +33,20 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user()?->loadMissing('store');
         $store = $user?->store;
+        $isRememberedStore = false;
+
+        if (! $user && ! $request->routeIs('register*')) {
+            $lastStoreId = $request->cookie(Store::LAST_STORE_COOKIE);
+
+            if (is_string($lastStoreId) && ctype_digit($lastStoreId) && (int) $lastStoreId > 0) {
+                $remembered = Store::find((int) $lastStoreId);
+
+                if ($remembered) {
+                    $store = $remembered;
+                    $isRememberedStore = true;
+                }
+            }
+        }
 
         return [
             ...parent::share($request),
@@ -42,6 +56,7 @@ class HandleInertiaRequests extends Middleware
                     'name' => $user->name,
                     'email' => $user->email,
                     'email_verified_at' => $user->email_verified_at,
+                    'onboarding_completed' => (bool) $user->onboarding_completed_at,
                     'role' => $user->role->value,
                     'store' => $user->store ? [
                         'id' => $user->store->id,
@@ -50,12 +65,13 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             'site' => [
-                'app_name' => $store?->app_name ?: config('app.name', 'STOKARA'),
+                'app_name' => config('app.name', 'STOKARA'),
                 'store_name' => $store?->name ?: ($user ? 'Toko' : 'Platform Manajemen Stok & Kasir'),
                 'tagline' => $store?->tagline ?: 'Kelola Stok, Kendalikan Bisnis.',
                 'phone' => $store?->phone,
                 'address' => $store?->address,
                 'logo_url' => $store?->logo_url,
+                'is_remembered_store' => $isRememberedStore,
                 'settings' => $store ? $store->resolvedSettings() : Store::DEFAULT_SETTINGS,
             ],
             'flash' => [
@@ -71,28 +87,35 @@ class HandleInertiaRequests extends Middleware
      */
     private function stockAlerts(): array
     {
-        $lowCount = Product::lowStock()->count();
-        $outCount = Product::outOfStock()->count();
+        $counts = Product::query()
+            ->selectRaw('SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) AS out_count, SUM(CASE WHEN stock > 0 AND stock <= min_stock THEN 1 ELSE 0 END) AS low_count')
+            ->first();
 
-        $items = Product::query()
-            ->whereColumn('stock', '<=', 'min_stock')
-            ->orderBy('stock')
-            ->orderBy('name')
-            ->limit(6)
-            ->get(['id', 'code', 'name', 'stock', 'min_stock', 'unit'])
-            ->map(fn (Product $p) => [
-                'id' => $p->id,
-                'code' => $p->code,
-                'name' => $p->name,
-                'stock' => $p->stock,
-                'min_stock' => $p->min_stock,
-                'unit' => $p->unit,
-                'status' => $p->stock_status->value,
-            ])
-            ->all();
+        $lowCount = (int) ($counts->low_count ?? 0);
+        $outCount = (int) ($counts->out_count ?? 0);
+        $totalCount = $lowCount + $outCount;
+
+        $items = $totalCount === 0
+            ? []
+            : Product::query()
+                ->whereColumn('stock', '<=', 'min_stock')
+                ->orderBy('stock')
+                ->orderBy('name')
+                ->limit(6)
+                ->get(['id', 'code', 'name', 'stock', 'min_stock', 'unit'])
+                ->map(fn (Product $p) => [
+                    'id' => $p->id,
+                    'code' => $p->code,
+                    'name' => $p->name,
+                    'stock' => $p->stock,
+                    'min_stock' => $p->min_stock,
+                    'unit' => $p->unit,
+                    'status' => $p->stock_status->value,
+                ])
+                ->all();
 
         return [
-            'count' => $lowCount + $outCount,
+            'count' => $totalCount,
             'low_stock' => $lowCount,
             'out_of_stock' => $outCount,
             'items' => $items,

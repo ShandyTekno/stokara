@@ -19,7 +19,6 @@ class SettingUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'app_name' => ['required', 'string', 'max:60'],
             'name' => ['required', 'string', 'max:120'],
             'tagline' => ['nullable', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:30'],
@@ -43,12 +42,11 @@ class SettingUpdateRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'app_name' => 'nama website',
             'name' => 'nama toko',
             'tagline' => 'tagline',
             'phone' => 'nomor telepon',
             'address' => 'alamat toko',
-            'logo' => 'logo website',
+            'logo' => 'logo toko',
             'theme_color' => 'warna tema',
             'sidebar_style' => 'gaya sidebar',
             'font_family' => 'jenis font',

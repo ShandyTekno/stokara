@@ -43,6 +43,7 @@ class SettingManagementTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Settings/Edit')
+                ->where('store.app_name', config('app.name', 'STOKARA'))
                 ->where('store.name', 'Toko Sembako Awal')
                 ->has('options.theme_colors')
                 ->has('options.font_families')
@@ -56,7 +57,7 @@ class SettingManagementTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_admin_can_update_identity_logo_and_appearance(): void
+    public function test_admin_can_update_store_identity_while_platform_brand_stays_stokara(): void
     {
         Storage::fake('public');
 
@@ -77,9 +78,10 @@ class SettingManagementTest extends TestCase
         ]);
 
         $response->assertRedirect(route('settings.edit'));
+        $response->assertCookie(Store::LAST_STORE_COOKIE, (string) $this->store->id);
 
         $this->store->refresh();
-        $this->assertSame('WARUNG JAYA', $this->store->app_name);
+        $this->assertNotSame('WARUNG JAYA', $this->store->app_name);
         $this->assertSame('Toko Sembako Jaya', $this->store->name);
         $this->assertSame('Belanja Hemat Setiap Hari', $this->store->tagline);
         $this->assertNotNull($this->store->logo);
@@ -95,11 +97,49 @@ class SettingManagementTest extends TestCase
         $this->assertSame('Sampai jumpa kembali!', $settings['receipt_footer']);
     }
 
+    public function test_returning_device_sees_last_store_on_login_with_stokara_platform_brand(): void
+    {
+        $this->store->update([
+            'name' => 'Warung Berkah Mandiri',
+            'tagline' => 'Belanja Harian Terpercaya',
+            'settings' => array_merge(Store::DEFAULT_SETTINGS, ['theme_color' => 'emerald']),
+        ]);
+
+        $this->withCookie(Store::LAST_STORE_COOKIE, (string) $this->store->id)
+            ->get('/login')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('site.app_name', config('app.name', 'STOKARA'))
+                ->where('site.store_name', 'Warung Berkah Mandiri')
+                ->where('site.tagline', 'Belanja Harian Terpercaya')
+                ->where('site.is_remembered_store', true)
+                ->where('site.settings.theme_color', 'emerald')
+            );
+
+        // Halaman daftar toko baru tetap netral STOKARA meskipun perangkat pernah login toko lain.
+        $this->withCookie(Store::LAST_STORE_COOKIE, (string) $this->store->id)
+            ->get('/register')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('site.app_name', config('app.name', 'STOKARA'))
+                ->where('site.is_remembered_store', false)
+                ->where('site.settings.theme_color', 'blue')
+            );
+    }
+
+    public function test_guest_can_reset_remembered_store_on_login(): void
+    {
+        $response = $this->withCookie(Store::LAST_STORE_COOKIE, (string) $this->store->id)
+            ->post(route('login.forget-store'));
+
+        $response->assertRedirect(route('login'));
+        $response->assertCookieExpired(Store::LAST_STORE_COOKIE);
+    }
+
     public function test_invalid_theme_or_font_is_rejected(): void
     {
         $this->actingAs($this->admin)
             ->post(route('settings.update'), [
-                'app_name' => 'STOKARA',
                 'name' => 'Toko',
                 'theme_color' => 'neon-invalid',
                 'sidebar_style' => 'dark',
@@ -113,7 +153,7 @@ class SettingManagementTest extends TestCase
     public function test_admin_can_reset_appearance_to_defaults(): void
     {
         $this->store->update([
-            'app_name' => 'TOKO CUSTOM',
+            'name' => 'Toko Custom',
             'settings' => [
                 'theme_color' => 'rose',
                 'sidebar_style' => 'light',
@@ -129,7 +169,7 @@ class SettingManagementTest extends TestCase
             ->assertRedirect(route('settings.edit'));
 
         $this->store->refresh();
-        $this->assertSame('TOKO CUSTOM', $this->store->app_name);
+        $this->assertSame('Toko Custom', $this->store->name);
         $this->assertSame(Store::DEFAULT_SETTINGS, $this->store->resolvedSettings());
     }
 }

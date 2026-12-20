@@ -11,6 +11,10 @@ class Store extends Model
 {
     use HasFactory;
 
+    public const string LAST_STORE_COOKIE = 'stokara_last_store_id';
+
+    public const int LAST_STORE_COOKIE_MINUTES = 60 * 24 * 180;
+
     public const array THEME_COLORS = [
         'blue' => 'Biru Samudra',
         'emerald' => 'Hijau Zamrud',

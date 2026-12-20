@@ -13,6 +13,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -109,6 +110,8 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        Cookie::queue(Store::LAST_STORE_COOKIE, (string) $user->store_id, Store::LAST_STORE_COOKIE_MINUTES);
 
         return redirect(route('dashboard', absolute: false))
             ->with('success', 'Pendaftaran berhasil! Toko Anda siap digunakan.');

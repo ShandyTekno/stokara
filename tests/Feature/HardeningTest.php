@@ -44,7 +44,7 @@ class HardeningTest extends TestCase
         $allowed = [
             'dashboard', 'products.index', 'products.show',
             'stock-ins.*', 'stock-outs.*', 'sales.*', 'monitoring.index',
-            'profile.*', 'logout', 'verification.*', 'password.*', 'confirm-password',
+            'onboarding.*', 'profile.*', 'logout', 'verification.*', 'password.*', 'confirm-password',
         ];
 
         $open = collect(Route::getRoutes()->getRoutes())

@@ -18,7 +18,6 @@ const showResetModal = ref(false);
 const resetting = ref(false);
 
 const form = useForm({
-    app_name: props.store.app_name ?? 'STOKARA',
     name: props.store.name ?? '',
     tagline: props.store.tagline ?? '',
     phone: props.store.phone ?? '',
@@ -76,9 +75,108 @@ const fontCssMap = {
 };
 
 const tabs = [
-    { id: 'identity', label: 'Identitas Website', desc: 'Nama, logo, info toko & struk' },
+    { id: 'identity', label: 'Identitas Toko', desc: 'Nama toko, logo, kontak & struk' },
     { id: 'appearance', label: 'Warna & Tampilan', desc: 'Tema warna, sidebar & sudut' },
     { id: 'typography', label: 'Font & Tipografi', desc: 'Jenis huruf & ukuran teks' },
+    { id: 'about', label: 'Tentang & Panduan', desc: 'Fungsi fitur & asal data tabel' },
+];
+
+const featureGuides = [
+    {
+        name: 'Dashboard',
+        group: 'Ringkasan',
+        desc: 'Menampilkan omzet hari ini, jumlah transaksi, grafik tren penjualan, dan ringkasan barang yang stoknya mulai menipis.',
+    },
+    {
+        name: 'Kasir (Penjualan)',
+        group: 'Transaksi',
+        desc: 'Memproses belanja pembeli lewat pencarian barang atau scan barcode, tombol - dan +, pembayaran Tunai (kembalian otomatis) atau QRIS dinamis (nominal otomatis), serta cetak struk.',
+    },
+    {
+        name: 'Data Barang',
+        group: 'Data Master',
+        desc: 'Menyimpan seluruh daftar produk toko lengkap dengan kode SKU otomatis dari nama barang, harga beli (modal), harga jual, satuan stok, dan urutan rapi per kategori.',
+    },
+    {
+        name: 'Kategori & Pemasok',
+        group: 'Data Master',
+        desc: 'Mengelompokkan barang agar mudah dicari dan menyimpan informasi supplier atau agen tempat kulakan.',
+    },
+    {
+        name: 'Barang Masuk',
+        group: 'Operasional Stok',
+        desc: 'Mencatat stok baru dari pemasok saat kulakan. Setiap pencatatan otomatis menambah jumlah stok barang.',
+    },
+    {
+        name: 'Barang Keluar',
+        group: 'Operasional Stok',
+        desc: 'Mencatat stok keluar di luar penjualan, seperti barang rusak, kedaluwarsa, hilang, atau dipakai sendiri. Jumlah stok otomatis berkurang.',
+    },
+    {
+        name: 'Monitoring Stok',
+        group: 'Operasional Stok',
+        desc: 'Memantau barang dengan status Habis (stok 0) dan Menipis (stok sama dengan atau di bawah batas minimum) agar tidak kehabisan saat ramai.',
+    },
+    {
+        name: 'Stock Opname',
+        group: 'Operasional Stok',
+        desc: 'Mencocokkan stok yang tercatat di sistem dengan hitungan fisik nyata di rak/gudang, lalu menyesuaikan selisihnya secara tercatat.',
+    },
+    {
+        name: 'Analisis AI',
+        group: 'Analisis',
+        desc: 'Menyajikan 3 tabel penting: prioritas belanja ulang, barang berisiko habis, dan barang perputaran lambat, dilengkapi penjelasan bahasa sederhana dari AI.',
+    },
+    {
+        name: 'AI Assistant',
+        group: 'Analisis',
+        desc: 'Fitur chat untuk bertanya langsung tentang kondisi toko, misalnya barang paling laris, stok kritis, atau ringkasan penjualan.',
+    },
+    {
+        name: 'Laporan (PDF & Excel)',
+        group: 'Analisis',
+        desc: 'Menyediakan rekap Penjualan, Stok, Barang Masuk/Keluar, serta Laba Kotor yang bisa difilter per tanggal dan diunduh ke format PDF atau Excel.',
+    },
+    {
+        name: 'Pengguna, Aktivitas & Pengaturan',
+        group: 'Admin',
+        desc: 'Menambah akun Karyawan/Kasir khusus toko Anda, memantau log aktivitas transaksi, serta mengatur identitas toko, tema warna, font, dan kode QRIS.',
+    },
+];
+
+const tableSources = [
+    {
+        table: 'Tabel Data Barang',
+        source: 'Diisi saat Anda menambah produk di menu Data Barang. Kolom Stok diperbarui otomatis dari Barang Masuk (+), Penjualan Kasir (-), Barang Keluar (-), dan Stock Opname.',
+    },
+    {
+        table: 'Tabel Riwayat Penjualan & Omzet',
+        source: 'Otomatis terbentuk setiap kali transaksi diselesaikan di menu Kasir. Total Transaksi dihitung dari jumlah (Harga Jual x Qty) seluruh item pada struk.',
+    },
+    {
+        table: 'Tabel Monitoring Stok & Notifikasi',
+        source: 'Otomatis menyaring produk dari Data Barang yang jumlah stoknya kurang dari atau sama dengan Stok Minimum (Menipis) atau bernilai 0 (Habis).',
+    },
+    {
+        table: 'Tabel Barang Masuk & Barang Keluar',
+        source: 'Berasal dari pencatatan kulakan di menu Barang Masuk dan pencatatan rusak/keluar di Barang Keluar. Semua perubahan tercatat ke buku mutasi stok.',
+    },
+    {
+        table: 'Tabel Stock Opname (Selisih)',
+        source: 'Mengambil Stok Sistem dari Data Barang lalu membandingkannya dengan Stok Fisik yang Anda input saat hitung rak. Rumus Selisih = Stok Fisik dikurangi Stok Sistem.',
+    },
+    {
+        table: 'Tabel Laporan Laba Kotor (PDF / Excel)',
+        source: 'Dihitung otomatis dari transaksi Penjualan pada rentang tanggal terpilih: Penjualan dikurangi Harga Pokok (Harga Beli saat transaksi x Qty).',
+    },
+    {
+        table: 'Tabel Analisis AI (3 Bagian)',
+        source: 'Dihitung oleh rumus sistem dari riwayat Penjualan 30 hari terakhir dan Stok saat ini (rata-rata terjual per hari, estimasi hari habis, dan saran restock). AI hanya menjelaskan hasil angkanya.',
+    },
+    {
+        table: 'Tabel Aktivitas Pengguna',
+        source: 'Terisi otomatis oleh sistem setiap kali Admin atau Karyawan menyimpan transaksi penjualan, barang masuk, barang keluar, atau stock opname.',
+    },
 ];
 
 const hasUnsavedAppearance = computed(() => {
@@ -116,9 +214,6 @@ function submit() {
         onSuccess: () => {
             form.logo = null;
             form.remove_logo = false;
-            if (form.app_name) {
-                document.title = `Pengaturan Website - ${form.app_name}`;
-            }
         },
     });
 }
@@ -169,7 +264,7 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
                 <div class="flex items-center gap-2.5">
                     <span class="flex h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse" />
                     <span class="font-medium">
-                        Mode Pratinjau Langsung aktif — klik <strong>Simpan Pengaturan</strong> untuk menerapkan perubahan secara permanen.
+                        Mode Pratinjau Langsung aktif. Klik <strong>Simpan Pengaturan</strong> untuk menerapkan perubahan secara permanen.
                     </span>
                 </div>
                 <button
@@ -183,7 +278,7 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
             </div>
 
             <!-- Navigation Tabs -->
-            <div class="grid gap-3 sm:grid-cols-3">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <button
                     v-for="tab in tabs"
                     :key="tab.id"
@@ -214,16 +309,16 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
                     <!-- Brand & Logo Card -->
                     <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
                         <div class="border-b border-slate-100 pb-4">
-                            <h3 class="text-base font-bold text-slate-900">Identitas & Branding Website</h3>
+                            <h3 class="text-base font-bold text-slate-900">Identitas & Tampilan Toko</h3>
                             <p class="mt-0.5 text-xs text-slate-500">
-                                Ubah nama aplikasi, logo, dan tagline yang tampil di sidebar, halaman login, serta judul tab browser.
+                                Ubah nama toko, logo, dan tagline toko Anda. Nama platform tetap STOKARA sebagai penyedia layanan.
                             </p>
                         </div>
 
                         <div class="mt-6 grid gap-6 md:grid-cols-2">
                             <!-- Logo Upload -->
                             <div class="md:col-span-2">
-                                <label :class="labelClass">Logo Website</label>
+                                <label :class="labelClass">Logo Toko</label>
                                 <div class="mt-2 flex flex-col gap-4 sm:flex-row sm:items-center">
                                     <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-2 shadow-xs">
                                         <img
@@ -266,18 +361,20 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
                                 </div>
                             </div>
 
-                            <!-- Nama Website -->
+                            <!-- Nama Platform (Tetap STOKARA) -->
                             <div>
-                                <label for="app_name" :class="labelClass">Nama Website / Aplikasi</label>
+                                <label for="app_name_locked" :class="labelClass">Nama Platform (Tetap)</label>
                                 <input
-                                    id="app_name"
-                                    v-model="form.app_name"
+                                    id="app_name_locked"
+                                    :value="store.app_name || 'STOKARA'"
                                     type="text"
-                                    required
-                                    placeholder="Misal: STOKARA"
-                                    :class="inputClass"
+                                    disabled
+                                    readonly
+                                    class="mt-1.5 block w-full cursor-not-allowed rounded-xl border-slate-200 bg-slate-100 text-sm font-semibold text-slate-500 shadow-xs"
                                 />
-                                <InputError :message="form.errors.app_name" class="mt-1" />
+                                <p class="mt-1 text-[11px] text-slate-500">
+                                    Branding platform STOKARA dikunci dan tidak dapat diubah.
+                                </p>
                             </div>
 
                             <!-- Nama Toko -->
@@ -640,8 +737,102 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
                     </div>
                 </div>
 
+                <!-- TAB 4: TENTANG WEBSITE & PANDUAN FITUR -->
+                <div v-show="activeTab === 'about'" class="space-y-6">
+                    <!-- About Platform Card -->
+                    <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+                            <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs">
+                                <img
+                                    src="/images/stokara-logo.jpg"
+                                    alt="STOKARA"
+                                    class="h-full w-full object-contain"
+                                />
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="text-lg font-bold text-slate-900">STOKARA</h3>
+                                    <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                                        Platform Manajemen Stok & Kasir UMKM
+                                    </span>
+                                </div>
+                                <p class="mt-1 text-sm font-medium text-slate-700">
+                                    Kelola Stok, Kendalikan Bisnis.
+                                </p>
+                                <p class="mt-1.5 text-xs leading-relaxed text-slate-500">
+                                    STOKARA adalah sistem manajemen operasional toko berbasis web yang menggabungkan pengelolaan persediaan,
+                                    kasir (POS Tunai & QRIS), pelaporan keuangan PDF/Excel, serta analisis stok berbasis AI.
+                                    Setiap toko memiliki ruang data, akun karyawan, dan pengaturan tampilan masing-masing yang terpisah aman.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Features & Functions Card -->
+                    <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
+                        <div class="border-b border-slate-100 pb-4">
+                            <h3 class="text-base font-bold text-slate-900">Penjelasan Setiap Fitur & Fungsinya</h3>
+                            <p class="mt-0.5 text-xs text-slate-500">
+                                Referensi cepat kegunaan seluruh menu yang tersedia di STOKARA.
+                            </p>
+                        </div>
+
+                        <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                            <div
+                                v-for="item in featureGuides"
+                                :key="item.name"
+                                class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4"
+                            >
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="text-sm font-bold text-slate-900">{{ item.name }}</p>
+                                    <span class="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200">
+                                        {{ item.group }}
+                                    </span>
+                                </div>
+                                <p class="mt-1.5 text-xs leading-relaxed text-slate-600">
+                                    {{ item.desc }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Sources of Tables Card -->
+                    <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
+                        <div class="border-b border-slate-100 pb-4">
+                            <h3 class="text-base font-bold text-slate-900">Asal Data & Sumber Hitungan Setiap Tabel</h3>
+                            <p class="mt-0.5 text-xs text-slate-500">
+                                Penjelasan dari mana angka dan baris pada setiap tabel di website ini diperoleh.
+                            </p>
+                        </div>
+
+                        <div class="mt-5 overflow-x-auto rounded-xl border border-slate-200">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                                    <tr>
+                                        <th class="px-4 py-3">Nama Tabel / Modul</th>
+                                        <th class="px-4 py-3">Asal Data & Cara Perhitungan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 bg-white">
+                                    <tr v-for="row in tableSources" :key="row.table">
+                                        <td class="align-top px-4 py-3 font-semibold text-slate-900 sm:whitespace-nowrap">
+                                            {{ row.table }}
+                                        </td>
+                                        <td class="px-4 py-3 leading-relaxed text-slate-600">
+                                            {{ row.source }}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Sticky Action Footer -->
-                <div class="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+                <div
+                    v-if="activeTab !== 'about'"
+                    class="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+                >
                     <button
                         type="button"
                         class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
