@@ -29,4 +29,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response, \Throwable $exception, Request $request) {
+            if ($response->getStatusCode() === 419 && $request->header('X-Inertia')) {
+                return back()->with('error', 'Sesi halaman sudah kedaluwarsa. Silakan ulangi kembali.');
+            }
+
+            if (! app()->environment(['local', 'testing']) && in_array($response->getStatusCode(), [500, 503], true) && $request->header('X-Inertia')) {
+                return back()->with('error', 'Terjadi gangguan pada server saat memproses permintaan. Silakan coba lagi.');
+            }
+
+            return $response;
+        });
     })->create();

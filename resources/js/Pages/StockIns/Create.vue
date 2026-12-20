@@ -21,6 +21,9 @@ const subtotal = (line) => (Number(line.quantity) || 0) * (Number(line.price) ||
 const total = computed(() => form.items.reduce((sum, l) => sum + subtotal(l), 0));
 
 function addProduct(p) {
+    const hasPack = Boolean(p.pack_unit) && Number(p.units_per_pack) > 1;
+    const perPack = hasPack ? Number(p.units_per_pack) : 1;
+
     form.items.push({
         product_id: p.id,
         name: p.name,
@@ -29,12 +32,18 @@ function addProduct(p) {
         pack_unit: p.pack_unit,
         units_per_pack: p.units_per_pack,
         stock: p.stock,
+        selling_price: Number(p.selling_price) || 0,
         quantity: 1,
-        is_package: false,
-        price: p.purchase_price,
+        is_package: hasPack,
+        price: Math.round((Number(p.purchase_price) || 0) * perPack),
         expires_at: '',
     });
 }
+
+const unitCost = (line) => {
+    const f = Math.max(1, factor(line));
+    return Math.round((Number(line.price) || 0) / f);
+};
 
 function removeLine(index) {
     form.items.splice(index, 1);
@@ -116,8 +125,8 @@ const label = 'block text-sm font-medium text-gray-700';
                         <thead class="border-b text-left text-xs uppercase text-gray-500">
                             <tr>
                                 <th class="py-2 pr-3">Barang</th>
-                                <th class="w-28 py-2 pr-3">Jumlah</th>
-                                <th class="w-36 py-2 pr-3">Satuan</th>
+                                <th class="w-24 py-2 pr-3">Jumlah</th>
+                                <th class="w-44 py-2 pr-3">Satuan</th>
                                 <th class="w-40 py-2 pr-3">Harga beli</th>
                                 <th class="w-40 py-2 pr-3">Tgl. Kadaluwarsa</th>
                                 <th class="py-2 pr-3 text-right">Subtotal</th>
@@ -135,6 +144,9 @@ const label = 'block text-sm font-medium text-gray-700';
                                         <p class="text-xs text-green-700">
                                             + {{ formatNumber((Number(line.quantity) || 0) * factor(line)) }} {{ line.unit }}
                                         </p>
+                                        <p v-if="line.selling_price > 0" class="text-[11px] text-gray-400">
+                                            Harga jual: {{ formatRupiah(line.selling_price) }}/{{ line.unit }} (diatur di Data Barang)
+                                        </p>
                                     </td>
                                     <td class="py-3 pr-3">
                                         <input v-model="line.quantity" type="number" min="1" :class="input" />
@@ -147,12 +159,21 @@ const label = 'block text-sm font-medium text-gray-700';
                                         >
                                             <option value="unit">{{ line.unit }}</option>
                                             <option v-if="line.pack_unit" value="pack">
-                                                {{ line.pack_unit }} (isi {{ line.units_per_pack }})
+                                                {{ line.pack_unit }} ({{ formatNumber(line.units_per_pack) }} {{ line.unit }})
                                             </option>
                                         </select>
+                                        <p v-if="line.pack_unit" class="mt-1 text-[11px] text-gray-500">
+                                            1 {{ line.pack_unit }} = {{ formatNumber(line.units_per_pack) }} {{ line.unit }}
+                                        </p>
                                     </td>
                                     <td class="py-3 pr-3">
                                         <input v-model="line.price" type="number" min="0" step="any" :class="input" />
+                                        <p class="mt-1 text-[11px] text-gray-500">
+                                            Per {{ line.is_package ? line.pack_unit : line.unit }}
+                                            <span v-if="line.is_package">
+                                                · Modal: {{ formatRupiah(unitCost(line)) }}/{{ line.unit }}
+                                            </span>
+                                        </p>
                                     </td>
                                     <td class="py-3 pr-3">
                                         <input v-model="line.expires_at" type="date" :class="input" aria-label="Tanggal kadaluwarsa opsional" />

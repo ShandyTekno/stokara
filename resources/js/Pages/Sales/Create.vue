@@ -27,6 +27,7 @@ const quickScan = ref('');
 const activeCategory = ref('');
 const failedImages = ref({});
 const scanFeedback = ref(null);
+const showPaymentModal = ref(false);
 const showQrisModal = ref(false);
 let scanTimer = null;
 
@@ -225,6 +226,7 @@ const clearCart = () => {
     form.items = [];
     form.amount_paid = '';
     form.discount_amount = '';
+    showPaymentModal.value = false;
 };
 
 const lineErrors = (index) =>
@@ -240,7 +242,15 @@ function submit() {
         discount_amount: Number(data.discount_amount) || 0,
         notes: data.notes,
         items: data.items.map((l) => ({ product_id: l.product_id, quantity: l.quantity })),
-    })).post(route('sales.store'));
+    })).post(route('sales.store'), {
+        onError: (errors) => {
+            if (errors.amount_paid || errors.payment_method || errors.discount_amount) {
+                showPaymentModal.value = true;
+            } else {
+                showPaymentModal.value = false;
+            }
+        },
+    });
 }
 </script>
 
@@ -471,15 +481,58 @@ function submit() {
                     </table>
                 </div>
 
-                <!-- Payment Section pinned at bottom -->
+                <!-- Compact Cart Summary & Lanjut Pembayaran CTA -->
                 <div class="space-y-3 border-t border-[var(--border)] bg-[var(--surface-2)] p-4">
-                    <div class="grid grid-cols-2 gap-2">
+                    <div class="flex items-baseline justify-between">
+                        <div>
+                            <span class="text-[13px] font-medium text-[var(--ink-2)]">Total Belanja</span>
+                            <p v-if="discount > 0" class="text-[11px] text-[var(--ok)]">
+                                Termasuk diskon {{ formatRupiah(discount) }}
+                            </p>
+                        </div>
+                        <span class="num text-[24px] font-semibold text-[var(--ink)]">{{ formatRupiah(total) }}</span>
+                    </div>
+
+                    <button
+                        type="button"
+                        :disabled="form.items.length === 0 || invalidQty"
+                        class="btn-primary min-h-[44px] w-full text-[15px]"
+                        @click="showPaymentModal = true"
+                    >
+                        Lanjut Pembayaran
+                    </button>
+                </div>
+            </section>
+        </form>
+
+        <!-- Payment Modal (Tunai / QRIS) -->
+        <Modal :show="showPaymentModal" max-width="md" @close="showPaymentModal = false">
+            <div class="bg-[var(--surface)] text-[var(--ink)]">
+                <div class="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
+                    <div>
+                        <h3 class="text-[16px] font-semibold text-[var(--ink)]">Pembayaran</h3>
+                        <p class="font-mono text-[12px] text-[var(--ink-3)]">
+                            {{ form.items.length }} jenis · {{ formatNumber(totalUnits) }} item
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="rounded-[6px] p-1.5 text-[var(--ink-3)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                        aria-label="Tutup pembayaran"
+                        @click="showPaymentModal = false"
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                <div class="space-y-4 p-5">
+                    <div class="grid grid-cols-2 gap-2.5">
                         <button
                             v-for="m in methods"
                             :key="m.value"
                             type="button"
                             :class="[
-                                'flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] border text-[13px] font-semibold transition-colors duration-150',
+                                'flex h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] border text-[14px] font-semibold transition-colors duration-150',
                                 form.payment_method === m.value
                                     ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                                     : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink-2)] hover:text-[var(--ink)]',
@@ -491,7 +544,7 @@ function submit() {
                     </div>
 
                     <div v-if="canGiveDiscount" class="flex items-center justify-between gap-3">
-                        <label for="discount_amount" class="text-[12px] font-medium text-[var(--ink-2)]">Diskon (Rp)</label>
+                        <label for="discount_amount" class="text-[13px] font-medium text-[var(--ink-2)]">Diskon (Rp)</label>
                         <input
                             id="discount_amount"
                             v-model="form.discount_amount"
@@ -500,22 +553,23 @@ function submit() {
                             :max="grossTotal"
                             step="500"
                             placeholder="0"
-                            class="field-input num h-8 w-32 text-xs"
+                            class="field-input num h-9 w-36 text-sm"
                         />
                     </div>
-                    <div v-else class="flex items-center justify-between text-[11px] text-[var(--ink-3)]">
+                    <div v-else class="flex items-center justify-between text-[12px] text-[var(--ink-3)]">
                         <span>Diskon (Rp)</span>
                         <span>Dikunci oleh Pemilik</span>
                     </div>
 
-                    <div v-if="discount > 0" class="flex items-baseline justify-between text-[12px] text-[var(--ink-2)]">
-                        <span>Subtotal sebelum diskon</span>
-                        <span class="num">{{ formatRupiah(grossTotal) }}</span>
-                    </div>
-
-                    <div class="flex items-baseline justify-between">
-                        <span class="text-[13px] font-medium text-[var(--ink-2)]">Total</span>
-                        <span class="num text-[24px] font-semibold text-[var(--ink)]">{{ formatRupiah(total) }}</span>
+                    <div class="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3">
+                        <div v-if="discount > 0" class="mb-1 flex items-baseline justify-between text-[12px] text-[var(--ink-2)]">
+                            <span>Subtotal sebelum diskon</span>
+                            <span class="num">{{ formatRupiah(grossTotal) }}</span>
+                        </div>
+                        <div class="flex items-baseline justify-between">
+                            <span class="text-[13px] font-medium text-[var(--ink-2)]">Total Tagihan</span>
+                            <span class="num text-[26px] font-semibold text-[var(--ink)]">{{ formatRupiah(total) }}</span>
+                        </div>
                     </div>
 
                     <template v-if="isCash">
@@ -528,16 +582,16 @@ function submit() {
                                 min="0"
                                 step="500"
                                 placeholder="Masukkan nominal"
-                                class="field-input num block w-full text-left"
+                                class="field-input num block w-full text-left text-[15px]"
                             />
                             <InputError :message="form.errors.amount_paid" class="mt-1" />
                         </div>
 
-                        <div class="flex flex-wrap gap-1.5">
+                        <div class="flex flex-wrap gap-2">
                             <button
                                 type="button"
                                 :disabled="total <= 0"
-                                class="rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--ink)] hover:bg-[var(--surface-2)] disabled:opacity-40"
+                                class="rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:bg-[var(--surface-2)] disabled:opacity-40"
                                 @click="form.amount_paid = total"
                             >
                                 Uang pas
@@ -546,14 +600,14 @@ function submit() {
                                 v-for="amt in quickAmounts"
                                 :key="amt"
                                 type="button"
-                                class="rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[12px] text-[var(--ink-2)] hover:text-[var(--ink)]"
+                                class="rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 font-mono text-[12px] text-[var(--ink-2)] hover:text-[var(--ink)]"
                                 @click="form.amount_paid = amt"
                             >
                                 {{ formatRupiah(amt) }}
                             </button>
                         </div>
 
-                        <div class="flex items-center justify-between text-[13px] font-medium">
+                        <div class="flex items-center justify-between rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2.5 text-[14px] font-medium">
                             <template v-if="!hasPaidInput">
                                 <span class="text-[var(--ink-2)]">Status</span>
                                 <span class="text-[var(--ink-3)]">Masukkan uang diterima</span>
@@ -564,7 +618,7 @@ function submit() {
                             </template>
                             <template v-else>
                                 <span class="text-[var(--ok)]">Kembalian</span>
-                                <span class="num text-[var(--ok)]">{{ formatRupiah(change) }}</span>
+                                <span class="num text-[16px] font-semibold text-[var(--ok)]">{{ formatRupiah(change) }}</span>
                             </template>
                         </div>
                     </template>
@@ -572,14 +626,14 @@ function submit() {
                     <!-- Dynamic QRIS Panel (auto-filled amount, no manual input) -->
                     <div
                         v-else
-                        class="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-3"
+                        class="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-2)] p-4"
                     >
-                        <div v-if="total > 0" class="flex items-center gap-3.5">
+                        <div v-if="total > 0" class="flex items-center gap-4">
                             <QrisCode
                                 :amount="total"
                                 :merchant-name="site.store_name || site.app_name || 'STOKARA'"
                                 :static-qris="site.settings?.qris_static || ''"
-                                size-class="h-28 w-28 shrink-0"
+                                size-class="h-32 w-32 shrink-0"
                             />
                             <div class="min-w-0 flex-1 space-y-1.5">
                                 <div class="flex items-center gap-1.5">
@@ -588,7 +642,7 @@ function submit() {
                                     </span>
                                     <span class="text-[11px] text-[var(--ink-3)]">Nominal otomatis</span>
                                 </div>
-                                <p class="truncate text-[13px] font-semibold text-[var(--ink)]">
+                                <p class="truncate text-[14px] font-semibold text-[var(--ink)]">
                                     {{ site.store_name || site.app_name || 'STOKARA' }}
                                 </p>
                                 <p class="text-[12px] leading-snug text-[var(--ink-2)]">
@@ -615,19 +669,28 @@ function submit() {
                         class="field-input block w-full text-[13px]"
                     />
 
-                    <!-- 44px touch target primary pay button (DESIGN.md §4 & §6) -->
-                    <button
-                        type="submit"
-                        :disabled="!canSubmit"
-                        class="btn-primary min-h-[44px] w-full text-[15px]"
-                    >
-                        <template v-if="form.processing">Memproses...</template>
-                        <template v-else-if="isCash">Bayar Tunai {{ formatRupiah(total) }}</template>
-                        <template v-else>Konfirmasi Bayar QRIS {{ formatRupiah(total) }}</template>
-                    </button>
+                    <div class="flex gap-2.5 pt-1">
+                        <button
+                            type="button"
+                            class="btn-secondary min-h-[44px] px-4 text-[14px]"
+                            @click="showPaymentModal = false"
+                        >
+                            Kembali
+                        </button>
+                        <button
+                            type="button"
+                            :disabled="!canSubmit"
+                            class="btn-primary min-h-[44px] flex-1 text-[15px]"
+                            @click="submit"
+                        >
+                            <template v-if="form.processing">Memproses...</template>
+                            <template v-else-if="isCash">Bayar Tunai {{ formatRupiah(total) }}</template>
+                            <template v-else>Konfirmasi Bayar QRIS {{ formatRupiah(total) }}</template>
+                        </button>
+                    </div>
                 </div>
-            </section>
-        </form>
+            </div>
+        </Modal>
 
         <!-- Customer-Facing Enlarged QRIS Modal -->
         <Modal :show="showQrisModal" max-width="sm" @close="showQrisModal = false">

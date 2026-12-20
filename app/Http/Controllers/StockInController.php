@@ -71,7 +71,7 @@ class StockInController extends Controller
     {
         return Inertia::render('StockIns/Create', [
             'products' => Product::orderBy('name')
-                ->get(['id', 'code', 'name', 'unit', 'pack_unit', 'units_per_pack', 'stock', 'purchase_price'])
+                ->get(['id', 'code', 'name', 'unit', 'pack_unit', 'units_per_pack', 'stock', 'purchase_price', 'selling_price'])
                 ->map(fn (Product $p) => [
                     'id' => $p->id,
                     'code' => $p->code,
@@ -81,6 +81,7 @@ class StockInController extends Controller
                     'units_per_pack' => $p->units_per_pack,
                     'stock' => $p->stock,
                     'purchase_price' => (float) $p->purchase_price,
+                    'selling_price' => (float) $p->selling_price,
                 ]),
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
             'today' => today()->toDateString(),

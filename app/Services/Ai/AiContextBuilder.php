@@ -99,6 +99,7 @@ class AiContextBuilder
             'produk_kurang_laku_30_hari' => $hasSales ? $this->slowMovers($storeId, $windowStart, $today) : [],
             'barang_masuk_30_hari' => $this->stockInTotals($storeId, $windowStart, $today),
             'barang_keluar_30_hari' => $this->stockOutTotals($storeId, $windowStart, $today),
+            'peringatan_kadaluwarsa' => $this->expiryAlerts($storeId, $today),
             'aturan_saran_pembelian' => 'saran_pembelian = rata-rata terjual per hari × '.self::COVER_DAYS
                 .' hari (dibulatkan ke atas) + stok minimum − stok saat ini, minimal 0. Perhitungan rata-rata sederhana, bukan prediksi machine learning. Bernilai null bila data penjualan belum ada.',
         ];
@@ -317,6 +318,76 @@ class AiContextBuilder
             ->first();
 
         return ['transaksi' => (int) $r->n, 'total_unit' => (int) $r->units];
+    }
+
+    /** @return array<string, mixed> */
+    private function expiryAlerts(int $storeId, Carbon $today): array
+    {
+        $horizon30 = $today->copy()->addDays(30)->toDateString();
+
+        $rows = DB::table('stock_in_details as d')
+            ->join('products as p', 'p.id', '=', 'd.product_id')
+            ->join('stock_ins as si', 'si.id', '=', 'd.stock_in_id')
+            ->leftJoin('suppliers as sup', 'sup.id', '=', 'si.supplier_id')
+            ->where('d.store_id', $storeId)
+            ->where('p.store_id', $storeId)
+            ->whereNull('p.deleted_at')
+            ->whereNotNull('d.expires_at')
+            ->whereNull('d.expiry_resolved_at')
+            ->whereDate('d.expires_at', '<=', $horizon30)
+            ->orderBy('d.expires_at')
+            ->limit(self::LOW_STOCK_LIMIT)
+            ->get([
+                'p.code',
+                'p.name',
+                'p.stock',
+                'p.unit',
+                'd.quantity',
+                'd.expires_at',
+                'si.transaction_number',
+                'sup.name as supplier_name',
+            ]);
+
+        $expiredCount = 0;
+        $within7Count = 0;
+        $within14Count = 0;
+        $batches = [];
+
+        foreach ($rows as $row) {
+            $expDate = Carbon::parse($row->expires_at)->startOfDay();
+            $daysLeft = (int) $today->diffInDays($expDate, false);
+
+            if ($daysLeft <= 0) {
+                $expiredCount++;
+            } elseif ($daysLeft <= 7) {
+                $within7Count++;
+            }
+
+            if ($daysLeft > 0 && $daysLeft <= 14) {
+                $within14Count++;
+            }
+
+            $batches[] = [
+                'kode' => $this->clean($row->code, 40),
+                'nama' => $this->clean($row->name),
+                'stok_toko' => (int) $row->stock,
+                'satuan' => $this->clean($row->unit, 20),
+                'jumlah_batch' => (int) $row->quantity,
+                'pemasok' => $this->clean($row->supplier_name ?: 'Tanpa pemasok'),
+                'no_faktur' => $this->clean($row->transaction_number ?: '-', 40),
+                'tanggal_kadaluwarsa' => $expDate->format('d/m/Y'),
+                'sisa_hari' => $daysLeft,
+                'status' => $daysLeft <= 0 ? 'sudah_kadaluwarsa' : 'segera_kadaluwarsa',
+            ];
+        }
+
+        return [
+            'sudah_kadaluwarsa' => $expiredCount,
+            'dalam_7_hari' => $within7Count,
+            'dalam_14_hari' => $within14Count,
+            'dalam_30_hari_total' => count($batches),
+            'daftar_batch' => $batches,
+        ];
     }
 
     /** @return array<int, string> */
