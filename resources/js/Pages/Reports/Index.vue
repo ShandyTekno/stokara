@@ -26,7 +26,7 @@ defineProps({ reports: Array });
                 </div>
                 <Link
                     :href="route('reports.show', { type: r.slug })"
-                    class="btn-secondary shrink-0 self-start sm:self-center"
+                    class="btn-primary shrink-0 self-start sm:self-center"
                 >
                     Buka
                 </Link>

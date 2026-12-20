@@ -4,7 +4,12 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="theme-color" content="#1d4ed8">
-        <link rel="icon" type="image/jpeg" href="/images/stokara-logo.jpg">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="STOKARA">
+        <link rel="icon" type="image/png" href="/images/stokara-logo.png">
+        <link rel="apple-touch-icon" href="/images/stokara-logo.png">
+        <link rel="manifest" href="/manifest.webmanifest">
 
         <title inertia>{{ config('app.name', 'STOKARA') }}</title>
 
@@ -19,5 +24,12 @@
     </head>
     <body class="font-sans antialiased">
         @inertia
+        <script>
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('/sw.js').catch(() => {});
+                });
+            }
+        </script>
     </body>
 </html>

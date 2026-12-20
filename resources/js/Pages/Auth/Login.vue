@@ -36,7 +36,7 @@ const cardLogoSrc = computed(() => {
         return site.value.logo_url && !storeLogoFailed.value ? site.value.logo_url : null;
     }
 
-    return !defaultLogoFailed.value ? '/images/stokara-logo.jpg' : null;
+    return !defaultLogoFailed.value ? '/images/stokara-logo.png' : null;
 });
 
 const handleLogoError = () => {

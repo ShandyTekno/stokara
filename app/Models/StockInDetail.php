@@ -14,6 +14,7 @@ class StockInDetail extends Model
     protected $fillable = [
         'stock_in_id', 'product_id', 'input_quantity', 'is_package',
         'units_per_pack', 'quantity', 'unit_cost', 'subtotal',
+        'expires_at', 'expiry_resolved_at', 'expiry_resolution', 'expiry_disposed_qty',
     ];
 
     protected function casts(): array
@@ -22,6 +23,9 @@ class StockInDetail extends Model
             'is_package' => 'boolean',
             'unit_cost' => 'decimal:2',
             'subtotal' => 'decimal:2',
+            'expires_at' => 'date',
+            'expiry_resolved_at' => 'datetime',
+            'expiry_disposed_qty' => 'integer',
         ];
     }
 

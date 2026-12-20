@@ -32,6 +32,7 @@ function addProduct(p) {
         quantity: 1,
         is_package: false,
         price: p.purchase_price,
+        expires_at: '',
     });
 }
 
@@ -59,6 +60,7 @@ function submit() {
             quantity: l.quantity,
             is_package: l.is_package,
             price: l.price,
+            expires_at: l.expires_at || null,
         })),
     })).post(route('stock-ins.store'));
 }
@@ -117,6 +119,7 @@ const label = 'block text-sm font-medium text-gray-700';
                                 <th class="w-28 py-2 pr-3">Jumlah</th>
                                 <th class="w-36 py-2 pr-3">Satuan</th>
                                 <th class="w-40 py-2 pr-3">Harga beli</th>
+                                <th class="w-40 py-2 pr-3">Tgl. Kadaluwarsa</th>
                                 <th class="py-2 pr-3 text-right">Subtotal</th>
                                 <th class="w-10 py-2" />
                             </tr>
@@ -150,6 +153,9 @@ const label = 'block text-sm font-medium text-gray-700';
                                     </td>
                                     <td class="py-3 pr-3">
                                         <input v-model="line.price" type="number" min="0" step="any" :class="input" />
+                                    </td>
+                                    <td class="py-3 pr-3">
+                                        <input v-model="line.expires_at" type="date" :class="input" aria-label="Tanggal kadaluwarsa opsional" />
                                     </td>
                                     <td class="py-3 pr-3 text-right font-medium">{{ formatRupiah(subtotal(line)) }}</td>
                                     <td class="py-3 text-right">

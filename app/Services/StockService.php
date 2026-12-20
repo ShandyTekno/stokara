@@ -91,6 +91,7 @@ class StockService
                     'quantity' => $quantity,
                     'unit_cost' => $unitCost,
                     'subtotal' => $subtotal,
+                    'expires_at' => ! empty($item['expires_at']) ? $item['expires_at'] : null,
                 ]), $storeId);
 
                 $product->stock = $after;

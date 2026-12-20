@@ -1,9 +1,10 @@
 <script setup>
-import { computed } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatCard from '@/Components/StatCard.vue';
 import StockBadge from '@/Components/StockBadge.vue';
+import Modal from '@/Components/Modal.vue';
 import LineChart from '@/Components/Charts/LineChart.vue';
 import BarChart from '@/Components/Charts/BarChart.vue';
 import { formatNumber, formatRupiah } from '@/utils/format';
@@ -13,12 +14,81 @@ const props = defineProps({
     salesChart: Object,
     movementChart: Object,
     lowStock: Array,
+    expiringBatches: { type: Array, default: () => [] },
     activities: Array,
 });
 
 const page = usePage();
 const site = computed(() => page.props.site ?? {});
 const user = computed(() => page.props.auth?.user ?? {});
+const isAdmin = computed(() => user.value?.role === 'admin');
+
+const disposeTarget = ref(null);
+const disposeQty = ref(1);
+const disposeError = ref('');
+const resolvingId = ref(null);
+
+function expiryStatusText(item) {
+    if (item.days_left < 0) {
+        return `Kadaluwarsa ${Math.abs(item.days_left)} hari lalu`;
+    }
+    if (item.days_left === 0) {
+        return 'Kadaluwarsa hari ini';
+    }
+    return `Sisa ${item.days_left} hari`;
+}
+
+function markSoldOut(item) {
+    if (resolvingId.value) {
+        return;
+    }
+    resolvingId.value = item.id;
+    router.post(
+        route('expiry-alerts.resolve', item.id),
+        { action: 'sold_out' },
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                resolvingId.value = null;
+            },
+        },
+    );
+}
+
+function openDisposeModal(item) {
+    disposeTarget.value = item;
+    disposeQty.value = Math.min(Math.max(1, item.batch_qty), Math.max(1, item.current_stock));
+    disposeError.value = '';
+}
+
+function confirmDispose() {
+    if (!disposeTarget.value) {
+        return;
+    }
+    const item = disposeTarget.value;
+    resolvingId.value = item.id;
+    disposeError.value = '';
+
+    router.post(
+        route('expiry-alerts.resolve', item.id),
+        {
+            action: 'dispose',
+            disposed_qty: disposeQty.value,
+        },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                disposeTarget.value = null;
+            },
+            onError: (errors) => {
+                disposeError.value = errors.disposed_qty || 'Gagal mencatat barang kadaluwarsa.';
+            },
+            onFinish: () => {
+                resolvingId.value = null;
+            },
+        },
+    );
+}
 
 const todayLabel = computed(() =>
     new Date().toLocaleDateString('id-ID', {
@@ -133,6 +203,79 @@ const movementDatasets = computed(() => [
                 />
             </div>
 
+            <!-- Expiry Alert & Owner Confirmation -->
+            <section v-if="expiringBatches.length" class="surface-card overflow-hidden border-amber-200/90">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-amber-50/70 px-4 py-3 sm:px-5">
+                    <div>
+                        <h2 class="text-[15px] font-semibold text-[var(--ink)]">
+                            Peringatan Barang Kadaluwarsa & Mendekati Kadaluwarsa
+                        </h2>
+                        <p class="text-xs text-[var(--ink-2)]">
+                            Cek fisik barang di rak dari pemasok berikut. Konfirmasi apakah sudah habis terjual atau perlu dicatat buang (kadaluwarsa).
+                        </p>
+                    </div>
+                    <span class="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-amber-800">
+                        {{ expiringBatches.length }} batch perlu dicek
+                    </span>
+                </div>
+
+                <div class="divide-y divide-[var(--border)]">
+                    <div
+                        v-for="item in expiringBatches"
+                        :key="item.id"
+                        class="flex flex-col gap-3 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between"
+                    >
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <Link
+                                    :href="route('products.show', item.product_id)"
+                                    class="text-[14px] font-semibold text-[var(--ink)] hover:text-[var(--accent)]"
+                                >
+                                    {{ item.product }}
+                                </Link>
+                                <span class="sku-code">{{ item.code }}</span>
+                                <span
+                                    class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                                    :class="
+                                        item.is_expired
+                                            ? 'border-rose-200 bg-rose-50 text-rose-700'
+                                            : 'border-amber-200 bg-amber-50 text-amber-800'
+                                    "
+                                >
+                                    {{ expiryStatusText(item) }} ({{ item.expires_at }})
+                                </span>
+                            </div>
+                            <p class="text-xs text-[var(--ink-2)]">
+                                Pemasok: <strong class="font-medium text-[var(--ink)]">{{ item.supplier }}</strong>
+                                &middot; Nota: <span class="font-mono">{{ item.invoice_number }}</span> ({{ item.received_date }})
+                                &middot; Masuk: <strong>{{ formatNumber(item.batch_qty) }} {{ item.unit }}</strong>
+                                &middot; Stok sistem saat ini: <strong>{{ formatNumber(item.current_stock) }} {{ item.unit }}</strong>
+                            </p>
+                        </div>
+
+                        <div v-if="isAdmin" class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                :disabled="resolvingId === item.id"
+                                class="btn-secondary text-xs"
+                                @click="markSoldOut(item)"
+                            >
+                                Sudah Terjual / Habis di Rak
+                            </button>
+                            <button
+                                v-if="item.current_stock > 0"
+                                type="button"
+                                :disabled="resolvingId === item.id"
+                                class="btn-danger text-xs"
+                                @click="openDisposeModal(item)"
+                            >
+                                Buang / Catat Kadaluwarsa
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- Charts -->
             <div class="grid gap-4 lg:grid-cols-2">
                 <section class="surface-card p-4">
@@ -228,5 +371,57 @@ const movementDatasets = computed(() => [
                 </section>
             </div>
         </div>
+
+        <!-- Modal Konfirmasi Jumlah Kadaluwarsa -->
+        <Modal :show="Boolean(disposeTarget)" max-width="md" @close="disposeTarget = null">
+            <div v-if="disposeTarget" class="p-6">
+                <h3 class="text-base font-semibold text-[var(--ink)]">
+                    Catat Barang Kadaluwarsa
+                </h3>
+                <p class="mt-1 text-xs leading-relaxed text-[var(--ink-2)]">
+                    Produk <strong>{{ disposeTarget.product }}</strong> dari pemasok <strong>{{ disposeTarget.supplier }}</strong>
+                    (kadaluwarsa {{ disposeTarget.expires_at }}). Masukkan jumlah fisik yang masih ada di rak dan harus dibuang:
+                </p>
+
+                <div class="mt-4">
+                    <label for="dispose_qty" class="field-label">
+                        Jumlah dibuang (maks. {{ formatNumber(disposeTarget.current_stock) }} {{ disposeTarget.unit }})
+                    </label>
+                    <div class="mt-1 flex items-center gap-2">
+                        <input
+                            id="dispose_qty"
+                            v-model.number="disposeQty"
+                            type="number"
+                            min="1"
+                            :max="disposeTarget.current_stock"
+                            class="field-input num w-32"
+                        />
+                        <span class="text-sm text-[var(--ink-2)]">{{ disposeTarget.unit }}</span>
+                    </div>
+                    <p v-if="disposeError" class="mt-1.5 text-xs font-medium text-[var(--danger)]">
+                        {{ disposeError }}
+                    </p>
+                </div>
+
+                <div class="mt-6 flex justify-end gap-2">
+                    <button
+                        type="button"
+                        class="btn-secondary"
+                        :disabled="resolvingId === disposeTarget.id"
+                        @click="disposeTarget = null"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="button"
+                        class="btn-danger"
+                        :disabled="resolvingId === disposeTarget.id || !disposeQty || disposeQty < 1"
+                        @click="confirmDispose"
+                    >
+                        {{ resolvingId === disposeTarget.id ? 'Menyimpan...' : 'Konfirmasi & Kurangi Stok' }}
+                    </button>
+                </div>
+            </div>
+        </Modal>
     </AuthenticatedLayout>
 </template>

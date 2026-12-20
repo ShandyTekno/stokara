@@ -54,6 +54,7 @@ const form = useForm({
     scanner_beep: props.store.settings?.scanner_beep ?? true,
 });
 
+const showQrisHelp = ref(false);
 const hwCaps = ref(getHardwareCapabilities());
 const btName = ref(getConnectedBluetoothName());
 const usbName = ref(getConnectedUsbName());
@@ -599,7 +600,41 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
                             </div>
 
                             <div class="md:col-span-2">
-                                <label for="qris_static" :class="labelClass">Kode QRIS Statis Merchant (Opsional)</label>
+                                <div class="flex items-center gap-1.5">
+                                    <label for="qris_static" :class="labelClass">Kode QRIS Statis Merchant (Opsional)</label>
+                                    <div
+                                        class="relative inline-flex items-center"
+                                        @mouseenter="showQrisHelp = true"
+                                        @mouseleave="showQrisHelp = false"
+                                    >
+                                        <button
+                                            type="button"
+                                            class="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] text-[10px] font-bold leading-none text-[var(--accent)] transition hover:bg-[var(--accent)] hover:text-white"
+                                            aria-label="Informasi tentang Kode QRIS Statis Merchant"
+                                            :aria-expanded="showQrisHelp"
+                                            @click.stop="showQrisHelp = !showQrisHelp"
+                                        >
+                                            !
+                                        </button>
+
+                                        <div
+                                            v-show="showQrisHelp"
+                                            role="tooltip"
+                                            class="absolute bottom-full left-1/2 z-30 mb-2 w-80 max-w-[85vw] -translate-x-1/2 rounded-xl border border-slate-200 bg-white p-3.5 text-left text-xs leading-relaxed text-slate-600 shadow-lg sm:left-0 sm:translate-x-0"
+                                        >
+                                            <p class="font-bold text-slate-900">Fungsi Kode QRIS Statis Merchant</p>
+                                            <p class="mt-1">
+                                                Mengubah QRIS statis toko Anda menjadi <strong>QRIS Dinamis</strong> di Kasir, sehingga total belanja otomatis terisi ke dalam QR saat pembeli scan (tanpa ketik nominal ulang).
+                                            </p>
+                                            <p class="mt-2 font-bold text-slate-900">Cara Mendapatkannya:</p>
+                                            <ol class="mt-1 list-decimal space-y-0.5 pl-4">
+                                                <li>Buka aplikasi merchant Anda (DANA Bisnis, GoPay Merchant, ShopeePay, BCA/BRI/Mandiri).</li>
+                                                <li>Unduh gambar QRIS Statis toko Anda.</li>
+                                                <li>Scan gambar QRIS tersebut dengan aplikasi QR Scanner di HP untuk menyalin teksnya (diawali <code class="font-mono text-slate-800">000201...</code>), lalu tempel ke kolom ini.</li>
+                                            </ol>
+                                        </div>
+                                    </div>
+                                </div>
                                 <textarea
                                     id="qris_static"
                                     v-model="form.qris_static"
@@ -1164,7 +1199,7 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
                         <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
                             <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs">
                                 <img
-                                    src="/images/stokara-logo.jpg"
+                                    src="/images/stokara-logo.png"
                                     alt="STOKARA"
                                     class="h-full w-full object-contain"
                                 />

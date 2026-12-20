@@ -63,6 +63,26 @@ function diffFor(p) {
     return (Number(raw) || 0) - p.stock;
 }
 
+function diffBadgeClass(diff) {
+    if (diff === 0) {
+        return 'border-emerald-200 bg-emerald-50 text-emerald-700';
+    }
+    if (Math.abs(diff) <= 10) {
+        return 'border-amber-200 bg-amber-50 text-amber-800';
+    }
+    return 'border-rose-200 bg-rose-50 text-rose-700';
+}
+
+function diffRowClass(diff) {
+    if (diff === 0) {
+        return '';
+    }
+    if (Math.abs(diff) <= 10) {
+        return 'bg-amber-50/45';
+    }
+    return 'bg-rose-50/55';
+}
+
 function resetAll() {
     syncFromProps();
     form.clearErrors();
@@ -145,7 +165,7 @@ function submit() {
                             <tr
                                 v-for="p in filteredProducts"
                                 :key="p.id"
-                                :class="diffFor(p) !== 0 ? 'bg-[var(--warn-soft)]/40' : ''"
+                                :class="diffRowClass(diffFor(p))"
                             >
                                 <td>
                                     <p class="font-medium text-[var(--ink)]">{{ p.name }}</p>
@@ -168,14 +188,21 @@ function submit() {
                                         <span class="text-[12px] text-[var(--ink-3)]">{{ p.unit }}</span>
                                     </div>
                                 </td>
-                                <td class="num">
-                                    <span v-if="diffFor(p) > 0" class="font-medium text-[var(--ok)]">
-                                        +{{ formatNumber(diffFor(p)) }} {{ p.unit }}
+                                <td class="text-right">
+                                    <span
+                                        v-if="diffFor(p) !== 0"
+                                        class="inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-semibold"
+                                        :class="diffBadgeClass(diffFor(p))"
+                                    >
+                                        {{ diffFor(p) > 0 ? `+${formatNumber(diffFor(p))}` : formatNumber(diffFor(p)) }} {{ p.unit }}
                                     </span>
-                                    <span v-else-if="diffFor(p) < 0" class="font-medium text-[var(--danger)]">
-                                        {{ formatNumber(diffFor(p)) }} {{ p.unit }}
+                                    <span
+                                        v-else
+                                        class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-semibold"
+                                        :class="diffBadgeClass(0)"
+                                    >
+                                        Sesuai
                                     </span>
-                                    <span v-else class="font-sans text-[12px] text-[var(--ink-3)]">Sesuai</span>
                                 </td>
                             </tr>
                         </tbody>
@@ -212,8 +239,13 @@ function submit() {
                                 <td class="num whitespace-nowrap">
                                     {{ formatNumber(h.before) }} → {{ formatNumber(h.after) }} {{ h.unit }}
                                 </td>
-                                <td class="num font-medium" :class="h.change > 0 ? 'text-[var(--ok)]' : 'text-[var(--danger)]'">
-                                    {{ h.change > 0 ? `+${formatNumber(h.change)}` : formatNumber(h.change) }}
+                                <td class="text-right">
+                                    <span
+                                        class="inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-semibold"
+                                        :class="diffBadgeClass(h.change)"
+                                    >
+                                        {{ h.change > 0 ? `+${formatNumber(h.change)}` : formatNumber(h.change) }}
+                                    </span>
                                 </td>
                                 <td class="hidden text-[var(--ink-2)] md:table-cell">{{ h.user ?? '-' }}</td>
                                 <td class="hidden text-[13px] text-[var(--ink-2)] lg:table-cell">{{ h.notes ?? '-' }}</td>

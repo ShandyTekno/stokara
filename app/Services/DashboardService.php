@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleDetail;
+use App\Models\StockInDetail;
 use App\Models\StockMovement;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ class DashboardService
             'salesChart' => $this->salesChart(),
             'movementChart' => $this->movementChart(),
             'lowStock' => $this->lowStock(),
+            'expiringBatches' => $this->expiringBatches(),
             'activities' => $this->activities(),
         ];
     }
@@ -126,6 +128,49 @@ class DashboardService
                 'unit' => $p->unit,
                 'status' => $p->stock_status->value,
             ])
+            ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function expiringBatches(): array
+    {
+        $today = today();
+        $horizon = $today->copy()->addDays(14)->toDateString();
+
+        return StockInDetail::query()
+            ->with([
+                'product:id,code,name,stock,unit,deleted_at',
+                'stockIn:id,supplier_id,transaction_number,transaction_date',
+                'stockIn.supplier:id,name',
+            ])
+            ->whereNotNull('expires_at')
+            ->whereNull('expiry_resolved_at')
+            ->whereDate('expires_at', '<=', $horizon)
+            ->whereHas('product', fn ($q) => $q->whereNull('deleted_at'))
+            ->orderBy('expires_at')
+            ->limit(10)
+            ->get()
+            ->map(function (StockInDetail $d) use ($today): array {
+                $daysLeft = (int) $today->diffInDays($d->expires_at, false);
+
+                return [
+                    'id' => $d->id,
+                    'product_id' => $d->product_id,
+                    'product' => $d->product?->name ?? 'Barang',
+                    'code' => $d->product?->code ?? '',
+                    'unit' => $d->product?->unit ?? 'pcs',
+                    'current_stock' => (int) ($d->product?->stock ?? 0),
+                    'batch_qty' => (int) $d->quantity,
+                    'supplier' => $d->stockIn?->supplier?->name ?? 'Tanpa pemasok',
+                    'invoice_number' => $d->stockIn?->transaction_number ?? '-',
+                    'received_date' => $d->stockIn?->transaction_date?->format('d/m/Y') ?? '-',
+                    'expires_at' => $d->expires_at->format('d/m/Y'),
+                    'days_left' => $daysLeft,
+                    'is_expired' => $daysLeft <= 0,
+                ];
+            })
             ->all();
     }
 

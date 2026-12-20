@@ -28,6 +28,7 @@ class StockInRequest extends FormRequest
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'items.*.is_package' => ['sometimes', 'boolean'],
             'items.*.price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'items.*.expires_at' => ['nullable', 'date'],
         ];
     }
 
@@ -42,6 +43,7 @@ class StockInRequest extends FormRequest
             'items.*.quantity' => 'jumlah',
             'items.*.is_package' => 'satuan',
             'items.*.price' => 'harga beli',
+            'items.*.expires_at' => 'tanggal kadaluwarsa',
         ];
     }
 

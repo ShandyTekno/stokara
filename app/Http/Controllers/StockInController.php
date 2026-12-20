@@ -124,6 +124,7 @@ class StockInController extends Controller
                     'quantity' => (int) $d->quantity,
                     'unit_cost' => (float) $d->unit_cost,
                     'subtotal' => (float) $d->subtotal,
+                    'expires_at' => $d->expires_at?->format('d/m/Y'),
                 ])->values(),
             ],
         ]);

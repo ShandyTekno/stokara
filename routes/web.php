@@ -5,6 +5,7 @@ use App\Http\Controllers\AiAssistantController;
 use App\Http\Controllers\AnalysisController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExpiryAlertController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\OnboardingController;
@@ -113,6 +114,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Stock Opname (penyesuaian stok fisik)
         Route::get('/stock-opname', [StockOpnameController::class, 'index'])->name('stock-opnames.index');
         Route::post('/stock-opname', [StockOpnameController::class, 'store'])->name('stock-opnames.store');
+
+        // Konfirmasi barang kadaluwarsa dari Dashboard
+        Route::post('/kadaluwarsa/{detail}/konfirmasi', [ExpiryAlertController::class, 'resolve'])
+            ->name('expiry-alerts.resolve');
     });
 
     Route::get('/barang/{product}', [ProductController::class, 'show'])->name('products.show');

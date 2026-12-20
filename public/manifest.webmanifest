@@ -1,0 +1,26 @@
+{
+    "id": "/",
+    "name": "STOKARA - Manajemen Stok & Kasir",
+    "short_name": "STOKARA",
+    "description": "Sistem Manajemen Stok, Kasir POS, dan Analisis AI untuk UMKM.",
+    "start_url": "/login",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#F5F4F0",
+    "theme_color": "#1d4ed8",
+    "icons": [
+        {
+            "src": "/images/stokara-logo.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/images/stokara-logo.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}

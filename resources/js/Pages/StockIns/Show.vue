@@ -42,6 +42,7 @@ defineProps({ stockIn: Object });
                             <th class="px-4 py-3 text-right">Jumlah dibeli</th>
                             <th class="px-4 py-3 text-right">Stok bertambah</th>
                             <th class="px-4 py-3 text-right">Harga / satuan terkecil</th>
+                            <th class="px-4 py-3 text-right">Kadaluwarsa</th>
                             <th class="px-4 py-3 text-right">Subtotal</th>
                         </tr>
                     </thead>
@@ -60,12 +61,13 @@ defineProps({ stockIn: Object });
                             </td>
                             <td class="px-4 py-3 text-right font-medium text-green-600">+{{ formatNumber(d.quantity) }} {{ d.unit }}</td>
                             <td class="px-4 py-3 text-right">{{ formatRupiah(d.unit_cost) }}</td>
+                            <td class="px-4 py-3 text-right font-mono text-xs text-gray-600">{{ d.expires_at ?? '-' }}</td>
                             <td class="px-4 py-3 text-right font-medium">{{ formatRupiah(d.subtotal) }}</td>
                         </tr>
                     </tbody>
                     <tfoot class="border-t bg-gray-50">
                         <tr>
-                            <td colspan="4" class="px-4 py-3 text-right font-semibold">Total biaya</td>
+                            <td colspan="5" class="px-4 py-3 text-right font-semibold">Total biaya</td>
                             <td class="px-4 py-3 text-right font-bold text-blue-900">{{ formatRupiah(stockIn.total_cost) }}</td>
                         </tr>
                     </tfoot>
