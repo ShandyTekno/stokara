@@ -23,6 +23,22 @@ class EnsureUserIsActive
             ]);
         }
 
+        if ($user && $user->active_session_token !== null) {
+            $sessionToken = $request->session()->get('active_session_token');
+
+            if (! is_string($sessionToken) || ! hash_equals($user->active_session_token, $sessionToken)) {
+                $otherDevice = $user->last_login_device ?: 'perangkat lain';
+
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect()->route('login')->withErrors([
+                    'email' => "Sesi Anda berakhir karena akun ini baru saja masuk dari {$otherDevice}. Jika bukan Anda, segera ganti kata sandi.",
+                ]);
+            }
+        }
+
         return $next($request);
     }
 }

@@ -1,14 +1,12 @@
 <script setup>
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 defineProps({
     status: {
         type: String,
+        default: null,
     },
 });
 
@@ -23,46 +21,55 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head title="Forgot Password" />
+        <Head title="Lupa Kata Sandi" />
 
-        <div class="mb-4 text-sm text-gray-600">
-            Forgot your password? No problem. Just let us know your email
-            address and we will email you a password reset link that will allow
-            you to choose a new one.
+        <div class="mb-5">
+            <h2 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
+                Lupa Kata Sandi?
+            </h2>
+            <p class="mt-1 text-[13px] leading-relaxed text-[var(--ink-2)]">
+                Masukkan email akun Anda. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi ke inbox email Anda.
+            </p>
         </div>
 
         <div
             v-if="status"
-            class="mb-4 text-sm font-medium text-green-600"
+            class="mb-4 rounded-[var(--radius-control)] border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[13px] font-medium text-emerald-800"
         >
             {{ status }}
         </div>
 
-        <form @submit.prevent="submit">
+        <form class="space-y-4" @submit.prevent="submit">
             <div>
-                <InputLabel for="email" value="Email" />
-
-                <TextInput
+                <label for="email" class="field-label">Email terdaftar</label>
+                <input
                     id="email"
-                    type="email"
-                    class="mt-1 block w-full"
                     v-model="form.email"
+                    type="email"
+                    inputmode="email"
                     required
                     autofocus
                     autocomplete="username"
+                    class="field-input block min-h-[44px] w-full py-2.5 text-base sm:text-sm"
+                    placeholder="nama@gmail.com"
                 />
-
-                <InputError class="mt-2" :message="form.errors.email" />
+                <InputError class="mt-1" :message="form.errors.email" />
             </div>
 
-            <div class="mt-4 flex items-center justify-end">
-                <PrimaryButton
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Email Password Reset Link
-                </PrimaryButton>
-            </div>
+            <button
+                type="submit"
+                :disabled="form.processing"
+                class="btn-primary min-h-[46px] w-full justify-center text-[14px]"
+            >
+                {{ form.processing ? 'Mengirim tautan...' : 'Kirim Tautan Reset Sandi' }}
+            </button>
         </form>
+
+        <div class="mt-6 border-t border-[var(--border)] pt-4 text-center text-[13px] text-[var(--ink-2)]">
+            Ingat kata sandi Anda?
+            <Link :href="route('login')" class="font-medium text-[var(--accent)] hover:underline">
+                Kembali ke halaman masuk
+            </Link>
+        </div>
     </GuestLayout>
 </template>

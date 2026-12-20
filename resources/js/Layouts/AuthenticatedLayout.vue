@@ -373,6 +373,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                     {{ flash.success }}
                 </div>
                 <div
+                    v-if="flash.warning"
+                    role="alert"
+                    class="mb-4 rounded-[8px] border border-amber-300 bg-amber-50 px-4 py-3 text-[14px] font-medium text-amber-900"
+                >
+                    {{ flash.warning }}
+                </div>
+                <div
                     v-if="flash.error"
                     role="alert"
                     class="mb-4 rounded-[8px] border border-[var(--danger)] bg-[var(--danger-soft)] px-4 py-3 text-[14px] font-medium text-[var(--danger)]"

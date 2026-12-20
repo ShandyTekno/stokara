@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Store;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,15 +37,40 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        if ($request->user()?->store_id) {
-            Cookie::queue(
-                Store::LAST_STORE_COOKIE,
-                (string) $request->user()->store_id,
-                Store::LAST_STORE_COOKIE_MINUTES,
-            );
+        $user = $request->user();
+        $warning = null;
+
+        if ($user) {
+            $hadActiveOtherDevice = $user->active_session_token !== null;
+            $previousDevice = $user->last_login_device;
+
+            $token = Str::random(64);
+            $user->forceFill([
+                'active_session_token' => $token,
+                'last_login_device' => User::describeUserAgent($request->userAgent()),
+                'last_login_ip' => $request->ip(),
+                'last_login_at' => now(),
+            ])->save();
+
+            $request->session()->put('active_session_token', $token);
+
+            if ($hadActiveOtherDevice) {
+                $deviceInfo = $previousDevice ? " ({$previousDevice})" : '';
+                $warning = "Perhatian: Akun ini sebelumnya sedang aktif di perangkat lain{$deviceInfo}. Sesi di perangkat tersebut telah dikeluarkan otomatis demi keamanan.";
+            }
+
+            if ($user->store_id) {
+                Cookie::queue(
+                    Store::LAST_STORE_COOKIE,
+                    (string) $user->store_id,
+                    Store::LAST_STORE_COOKIE_MINUTES,
+                );
+            }
         }
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        $redirect = redirect()->intended(route('dashboard', absolute: false));
+
+        return $warning ? $redirect->with('warning', $warning) : $redirect;
     }
 
     /**
@@ -61,6 +88,10 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        if ($request->user()) {
+            $request->user()->forceFill(['active_session_token' => null])->save();
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

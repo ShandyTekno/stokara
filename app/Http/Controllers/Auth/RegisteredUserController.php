@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -108,8 +109,17 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
+        $token = Str::random(64);
+        $user->forceFill([
+            'active_session_token' => $token,
+            'last_login_device' => User::describeUserAgent($request->userAgent()),
+            'last_login_ip' => $request->ip(),
+            'last_login_at' => now(),
+        ])->save();
+
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->put('active_session_token', $token);
 
         Cookie::queue(Store::LAST_STORE_COOKIE, (string) $user->store_id, Store::LAST_STORE_COOKIE_MINUTES);
 
