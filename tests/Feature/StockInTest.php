@@ -85,7 +85,8 @@ class StockInTest extends TestCase
 
         $product = $this->product->fresh();
         $this->assertSame(34, $product->stock);
-        $this->assertEquals(1000.0, (float) $product->purchase_price);
+        // Weighted average: ((10 * 900) + (24 * 1000)) / 34 = 970.59
+        $this->assertEquals(970.59, (float) $product->purchase_price);
     }
 
     public function test_stock_movement_is_recorded_with_before_and_after(): void
@@ -113,7 +114,8 @@ class StockInTest extends TestCase
 
         $product = $this->product->fresh();
         $this->assertSame(15, $product->stock);
-        $this->assertEquals(1100.0, (float) $product->purchase_price);
+        // Weighted average: ((10 * 900) + (5 * 1100)) / 15 = 966.67
+        $this->assertEquals(966.67, (float) $product->purchase_price);
         $this->assertEquals(5500.0, (float) StockIn::firstOrFail()->total_cost);
     }
 
@@ -126,6 +128,27 @@ class StockInTest extends TestCase
         $product = $this->product->fresh();
         $this->assertSame(15, $product->stock);
         $this->assertEquals(900.0, (float) $product->purchase_price);
+    }
+
+    public function test_weighted_average_cost_balances_remaining_stock_and_resets_when_empty(): void
+    {
+        $this->product->forceFill(['stock' => 10, 'purchase_price' => 1700])->save();
+
+        $this->actingAs($this->admin)->post(route('stock-ins.store'), $this->payload([
+            ['product_id' => $this->product->id, 'quantity' => 10, 'is_package' => false, 'price' => 1600],
+        ]));
+
+        // ((10 * 1700) + (10 * 1600)) / 20 = 1650
+        $this->assertEquals(1650.0, (float) $this->product->fresh()->purchase_price);
+
+        // Jika stok sudah habis (0), barang masuk baru langsung memakai harga beli terbaru.
+        $this->product->forceFill(['stock' => 0])->save();
+
+        $this->actingAs($this->admin)->post(route('stock-ins.store'), $this->payload([
+            ['product_id' => $this->product->id, 'quantity' => 10, 'is_package' => false, 'price' => 1500],
+        ]));
+
+        $this->assertEquals(1500.0, (float) $this->product->fresh()->purchase_price);
     }
 
     public function test_multiple_items_are_recorded_in_one_transaction(): void

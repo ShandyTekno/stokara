@@ -95,7 +95,10 @@ class StockService
 
                 $product->stock = $after;
                 if ($unitCost > 0) {
-                    $product->purchase_price = $unitCost; // harga beli mengikuti pembelian terakhir
+                    $previousCost = (float) $product->purchase_price;
+                    $product->purchase_price = ($before > 0 && $previousCost > 0)
+                        ? round((($before * $previousCost) + ($quantity * $unitCost)) / $after, 2)
+                        : $unitCost; // harga pokok rata-rata tertimbang (weighted average)
                 }
                 $product->save();
 

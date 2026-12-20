@@ -228,8 +228,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
         <!-- Main Workspace -->
         <div class="flex min-h-[100dvh] flex-col print:block">
-            <!-- 56px Solid Header (no backdrop-blur, no decorative badges) -->
-            <header class="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 print:hidden">
+            <!-- Sticky Header with subtle depth -->
+            <header class="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] print:hidden">
                 <div class="flex min-w-0 items-center gap-3">
                     <button
                         type="button"
@@ -364,7 +364,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             </header>
 
             <!-- Page Content -->
-            <main class="flex-1 p-3 sm:p-6">
+            <main class="page-enter flex-1 p-3 sm:p-6">
                 <div
                     v-if="flash.success"
                     role="status"
