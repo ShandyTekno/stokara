@@ -33,6 +33,9 @@ class SettingController extends Controller
                 'font_families' => Store::FONT_FAMILIES,
                 'font_sizes' => Store::FONT_SIZES,
                 'border_radii' => Store::BORDER_RADII,
+                'printer_connections' => Store::PRINTER_CONNECTIONS,
+                'printer_paper_widths' => Store::PRINTER_PAPER_WIDTHS,
+                'scanner_modes' => Store::SCANNER_MODES,
             ],
         ]);
     }
@@ -56,6 +59,8 @@ class SettingController extends Controller
             $logoPath = $request->file('logo')->store('logos', 'public');
         }
 
+        $currentSettings = $store->resolvedSettings();
+
         $store->update([
             'name' => $data['name'],
             'tagline' => $data['tagline'] ?? null,
@@ -71,6 +76,15 @@ class SettingController extends Controller
                 'compact_mode' => $request->boolean('compact_mode'),
                 'receipt_footer' => $data['receipt_footer'] ?? '',
                 'qris_static' => trim((string) ($data['qris_static'] ?? '')),
+                'printer_connection' => $data['printer_connection'] ?? $currentSettings['printer_connection'],
+                'printer_paper_width' => $data['printer_paper_width'] ?? $currentSettings['printer_paper_width'],
+                'printer_auto_print' => $request->has('printer_auto_print')
+                    ? $request->boolean('printer_auto_print')
+                    : (bool) $currentSettings['printer_auto_print'],
+                'scanner_mode' => $data['scanner_mode'] ?? $currentSettings['scanner_mode'],
+                'scanner_beep' => $request->has('scanner_beep')
+                    ? $request->boolean('scanner_beep')
+                    : (bool) $currentSettings['scanner_beep'],
             ],
         ]);
 

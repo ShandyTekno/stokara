@@ -1,11 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import Modal from '@/Components/Modal.vue';
 import QrisCode from '@/Components/QrisCode.vue';
 import { formatNumber, formatRupiah } from '@/utils/format';
+import { createBarcodeListener, playScanBeep } from '@/utils/posHardware';
 
 const props = defineProps({
     products: Array,
@@ -14,6 +15,9 @@ const props = defineProps({
 
 const page = usePage();
 const site = computed(() => page.props.site ?? {});
+const scannerMode = computed(() => site.value.settings?.scanner_mode ?? 'hid');
+const scannerBeep = computed(() => site.value.settings?.scanner_beep ?? true);
+let stopBarcodeListener = null;
 
 const quickScan = ref('');
 const activeCategory = ref('');
@@ -92,8 +96,11 @@ function setScanFeedback(type, text) {
     }, 2500);
 }
 
-function addOrIncrement(p) {
+function addOrIncrement(p, { beep = false } = {}) {
     if (p.stock <= 0) {
+        if (beep && scannerBeep.value) {
+            playScanBeep('error');
+        }
         setScanFeedback('error', `Stok "${p.name}" habis.`);
         return;
     }
@@ -103,8 +110,14 @@ function addOrIncrement(p) {
         const current = Number(existing.quantity) || 0;
         if (current < existing.stock) {
             existing.quantity = current + 1;
+            if (beep && scannerBeep.value) {
+                playScanBeep('ok');
+            }
             setScanFeedback('ok', `+1 ${p.name} (${existing.quantity} ${p.unit})`);
         } else {
+            if (beep && scannerBeep.value) {
+                playScanBeep('error');
+            }
             setScanFeedback('error', `Stok "${p.name}" maksimal ${p.stock} ${p.unit}.`);
         }
         return;
@@ -119,6 +132,9 @@ function addOrIncrement(p) {
         price: p.selling_price,
         quantity: 1,
     });
+    if (beep && scannerBeep.value) {
+        playScanBeep('ok');
+    }
     setScanFeedback('ok', `Ditambahkan: ${p.name}`);
 }
 
@@ -134,14 +150,51 @@ function handleQuickScan() {
         filteredCatalog.value[0];
 
     if (!match) {
+        if (scannerBeep.value) {
+            playScanBeep('error');
+        }
         setScanFeedback('error', `Barang "${quickScan.value.trim()}" tidak ditemukan.`);
         quickScan.value = '';
         return;
     }
 
-    addOrIncrement(match);
+    addOrIncrement(match, { beep: true });
     quickScan.value = '';
 }
+
+function handleHardwareScan(rawCode) {
+    const q = rawCode.trim().toLowerCase();
+    if (!q) {
+        return;
+    }
+
+    const match =
+        props.products.find((p) => p.code.toLowerCase() === q) ||
+        props.products.find((p) => p.name.toLowerCase() === q);
+
+    if (!match) {
+        if (scannerBeep.value) {
+            playScanBeep('error');
+        }
+        setScanFeedback('error', `Scan "${rawCode.trim()}" tidak ditemukan di katalog.`);
+        return;
+    }
+
+    addOrIncrement(match, { beep: true });
+}
+
+onMounted(() => {
+    if (scannerMode.value === 'hid') {
+        stopBarcodeListener = createBarcodeListener(handleHardwareScan);
+    }
+});
+
+onBeforeUnmount(() => {
+    if (stopBarcodeListener) {
+        stopBarcodeListener();
+        stopBarcodeListener = null;
+    }
+});
 
 function incrementQty(line) {
     const current = Number(line.quantity) || 0;

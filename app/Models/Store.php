@@ -74,6 +74,22 @@ class Store extends Model
         'pill' => 'Ekstra Bulat',
     ];
 
+    public const array PRINTER_CONNECTIONS = [
+        'browser' => 'Cetak Browser / Driver USB & Bluetooth OS',
+        'bluetooth' => 'Bluetooth Thermal Langsung (ESC/POS)',
+        'usb' => 'Kabel USB Thermal Langsung (WebUSB ESC/POS)',
+    ];
+
+    public const array PRINTER_PAPER_WIDTHS = [
+        '58mm' => '58 mm (Kertas Thermal Standar / 32 karakter)',
+        '80mm' => '80 mm (Kertas Thermal Lebar / 48 karakter)',
+    ];
+
+    public const array SCANNER_MODES = [
+        'hid' => 'USB / Bluetooth Scanner (Keyboard HID Global)',
+        'manual' => 'Hanya Kolom Pencarian (Tanpa Listener Global)',
+    ];
+
     public const array DEFAULT_SETTINGS = [
         'theme_color' => 'blue',
         'sidebar_style' => 'dark',
@@ -83,6 +99,11 @@ class Store extends Model
         'compact_mode' => false,
         'receipt_footer' => 'Terima kasih telah berbelanja!',
         'qris_static' => '',
+        'printer_connection' => 'browser',
+        'printer_paper_width' => '58mm',
+        'printer_auto_print' => false,
+        'scanner_mode' => 'hid',
+        'scanner_beep' => true,
     ];
 
     protected $fillable = [

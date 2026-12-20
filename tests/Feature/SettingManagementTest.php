@@ -97,6 +97,32 @@ class SettingManagementTest extends TestCase
         $this->assertSame('Sampai jumpa kembali!', $settings['receipt_footer']);
     }
 
+    public function test_admin_can_update_pos_hardware_settings(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('settings.update'), [
+                'name' => 'Toko Hardware Test',
+                'theme_color' => 'blue',
+                'sidebar_style' => 'dark',
+                'font_family' => 'figtree',
+                'font_size' => 'md',
+                'border_radius' => 'rounded',
+                'printer_connection' => 'bluetooth',
+                'printer_paper_width' => '80mm',
+                'printer_auto_print' => true,
+                'scanner_mode' => 'hid',
+                'scanner_beep' => false,
+            ])
+            ->assertRedirect(route('settings.edit'));
+
+        $settings = $this->store->fresh()->resolvedSettings();
+        $this->assertSame('bluetooth', $settings['printer_connection']);
+        $this->assertSame('80mm', $settings['printer_paper_width']);
+        $this->assertTrue($settings['printer_auto_print']);
+        $this->assertSame('hid', $settings['scanner_mode']);
+        $this->assertFalse($settings['scanner_beep']);
+    }
+
     public function test_returning_device_sees_last_store_on_login_with_stokara_platform_brand(): void
     {
         $this->store->update([

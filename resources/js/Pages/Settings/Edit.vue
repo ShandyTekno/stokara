@@ -1,10 +1,25 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import InputError from '@/Components/InputError.vue';
 import { applyTheme } from '@/composables/useTheme';
+import {
+    buildEscPosReceipt,
+    buildPlainTextReceipt,
+    buildSampleReceiptData,
+    connectBluetoothPrinter,
+    connectUsbPrinter,
+    disconnectBluetoothPrinter,
+    disconnectUsbPrinter,
+    getConnectedBluetoothName,
+    getConnectedUsbName,
+    getHardwareCapabilities,
+    playScanBeep,
+    printViaBluetooth,
+    printViaUsb,
+} from '@/utils/posHardware';
 
 const props = defineProps({
     store: Object,
@@ -32,7 +47,137 @@ const form = useForm({
     compact_mode: Boolean(props.store.settings?.compact_mode ?? false),
     receipt_footer: props.store.settings?.receipt_footer ?? '',
     qris_static: props.store.settings?.qris_static ?? '',
+    printer_connection: props.store.settings?.printer_connection ?? 'browser',
+    printer_paper_width: props.store.settings?.printer_paper_width ?? '58mm',
+    printer_auto_print: Boolean(props.store.settings?.printer_auto_print ?? false),
+    scanner_mode: props.store.settings?.scanner_mode ?? 'hid',
+    scanner_beep: props.store.settings?.scanner_beep ?? true,
 });
+
+const hwCaps = ref(getHardwareCapabilities());
+const btName = ref(getConnectedBluetoothName());
+const usbName = ref(getConnectedUsbName());
+const hwBusy = ref(false);
+const hwStatus = ref(null);
+const testScanInput = ref('');
+const testScanResult = ref(null);
+
+onMounted(() => {
+    hwCaps.value = getHardwareCapabilities();
+    btName.value = getConnectedBluetoothName();
+    usbName.value = getConnectedUsbName();
+});
+
+const receiptPreviewText = computed(() => {
+    const sample = buildSampleReceiptData({
+        name: form.name || props.store.name,
+        address: form.address || props.store.address,
+        phone: form.phone || props.store.phone,
+        receipt_footer: form.receipt_footer || 'Terima kasih telah berbelanja!',
+    });
+
+    return buildPlainTextReceipt(sample.sale, sample.store, form.printer_paper_width);
+});
+
+async function handleConnectBluetooth() {
+    hwBusy.value = true;
+    hwStatus.value = null;
+    try {
+        btName.value = await connectBluetoothPrinter();
+        hwStatus.value = { type: 'ok', text: `Printer Bluetooth terhubung: ${btName.value}` };
+    } catch (error) {
+        hwStatus.value = { type: 'error', text: error?.message || 'Gagal menghubungkan printer Bluetooth.' };
+    } finally {
+        hwBusy.value = false;
+    }
+}
+
+function handleDisconnectBluetooth() {
+    disconnectBluetoothPrinter();
+    btName.value = null;
+    hwStatus.value = { type: 'info', text: 'Koneksi printer Bluetooth diputuskan.' };
+}
+
+async function handleConnectUsb() {
+    hwBusy.value = true;
+    hwStatus.value = null;
+    try {
+        usbName.value = await connectUsbPrinter();
+        hwStatus.value = { type: 'ok', text: `Printer USB terhubung: ${usbName.value}` };
+    } catch (error) {
+        hwStatus.value = { type: 'error', text: error?.message || 'Gagal menghubungkan printer USB.' };
+    } finally {
+        hwBusy.value = false;
+    }
+}
+
+function handleDisconnectUsb() {
+    disconnectUsbPrinter();
+    usbName.value = null;
+    hwStatus.value = { type: 'info', text: 'Koneksi printer USB diputuskan.' };
+}
+
+async function handleTestPrint() {
+    hwBusy.value = true;
+    hwStatus.value = null;
+    const sample = buildSampleReceiptData({
+        name: form.name || props.store.name,
+        address: form.address || props.store.address,
+        phone: form.phone || props.store.phone,
+        receipt_footer: form.receipt_footer || 'Terima kasih telah berbelanja!',
+    });
+
+    try {
+        if (form.printer_connection === 'bluetooth') {
+            const bytes = buildEscPosReceipt(sample.sale, sample.store, form.printer_paper_width);
+            await printViaBluetooth(bytes);
+            btName.value = getConnectedBluetoothName();
+            hwStatus.value = { type: 'ok', text: 'Struk uji berhasil dikirim ke printer Bluetooth (ESC/POS).' };
+        } else if (form.printer_connection === 'usb') {
+            const bytes = buildEscPosReceipt(sample.sale, sample.store, form.printer_paper_width);
+            await printViaUsb(bytes);
+            usbName.value = getConnectedUsbName();
+            hwStatus.value = { type: 'ok', text: 'Struk uji berhasil dikirim ke printer USB (ESC/POS).' };
+        } else {
+            const win = window.open('', '_blank', 'width=360,height=560');
+            if (!win) {
+                throw new Error('Popup diblokir browser. Izinkan popup untuk mengetes cetak browser.');
+            }
+            const widthCss = form.printer_paper_width === '80mm' ? '80mm' : '58mm';
+            const escaped = receiptPreviewText.value
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            win.document.write(
+                `<!DOCTYPE html><html><head><title>Tes Struk STOKARA</title><style>@page{size:${widthCss} auto;margin:2mm;}body{font-family:monospace;font-size:11px;white-space:pre;margin:4mm;}</style></head><body>${escaped}</body></html>`,
+            );
+            win.document.close();
+            win.focus();
+            win.print();
+            hwStatus.value = { type: 'ok', text: `Dialog cetak browser (${form.printer_paper_width}) dibuka.` };
+        }
+    } catch (error) {
+        hwStatus.value = { type: 'error', text: error?.message || 'Tes cetak gagal.' };
+    } finally {
+        hwBusy.value = false;
+    }
+}
+
+function triggerTestScan(simulatedCode = null) {
+    const code = (simulatedCode ?? testScanInput.value).trim();
+    if (!code) {
+        return;
+    }
+    if (form.scanner_beep) {
+        playScanBeep('ok');
+    }
+    testScanResult.value = {
+        code,
+        mode: simulatedCode ? 'Simulasi Scanner' : 'Input Scanner / Keyboard',
+        time: new Date().toLocaleTimeString('id-ID'),
+    };
+    testScanInput.value = '';
+}
 
 // Live preview immediately as admin tweaks appearance controls
 watch(
@@ -78,6 +223,7 @@ const tabs = [
     { id: 'identity', label: 'Identitas Toko', desc: 'Nama toko, logo, kontak & struk' },
     { id: 'appearance', label: 'Warna & Tampilan', desc: 'Tema warna, sidebar & sudut' },
     { id: 'typography', label: 'Font & Tipografi', desc: 'Jenis huruf & ukuran teks' },
+    { id: 'hardware', label: 'Perangkat Kasir', desc: 'Scanner & printer Bluetooth/USB' },
     { id: 'about', label: 'Tentang & Panduan', desc: 'Fungsi fitur & asal data tabel' },
 ];
 
@@ -278,7 +424,7 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
             </div>
 
             <!-- Navigation Tabs -->
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <button
                     v-for="tab in tabs"
                     :key="tab.id"
@@ -737,7 +883,281 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
                     </div>
                 </div>
 
-                <!-- TAB 4: TENTANG WEBSITE & PANDUAN FITUR -->
+                <!-- TAB 4: PERANGKAT KASIR (SCANNER & PRINTER THERMAL) -->
+                <div v-show="activeTab === 'hardware'" class="space-y-6">
+                    <!-- Browser Capability Summary -->
+                    <div class="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Dukungan Perangkat Kasir (Bluetooth & Kabel USB)</h3>
+                                <p class="mt-0.5 text-xs text-slate-500">
+                                    Hubungkan barcode scanner dan printer struk thermal 58mm/80mm langsung dari browser. Jika belum memiliki alat fisik, Anda tetap bisa mencoba mode uji dan pratinjau struk di bawah.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 flex flex-wrap gap-2 text-xs">
+                            <span
+                                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium"
+                                :class="hwCaps.hidScanner ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-500'"
+                            >
+                                Scanner USB / Bluetooth HID: Siap
+                            </span>
+                            <span
+                                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium"
+                                :class="hwCaps.bluetooth ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'"
+                            >
+                                Web Bluetooth: {{ hwCaps.bluetooth ? 'Didukung' : 'Butuh Chrome/Edge + HTTPS' }}
+                            </span>
+                            <span
+                                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium"
+                                :class="hwCaps.usb ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'"
+                            >
+                                WebUSB: {{ hwCaps.usb ? 'Didukung' : 'Butuh Chrome/Edge + HTTPS' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Barcode Scanner Card -->
+                    <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
+                        <div class="border-b border-slate-100 pb-4">
+                            <h3 class="text-base font-bold text-slate-900">Barcode Scanner (Kabel USB & Bluetooth)</h3>
+                            <p class="mt-0.5 text-xs text-slate-500">
+                                Hampir semua scanner barcode USB, dongle 2.4GHz, dan Bluetooth otomatis bekerja sebagai Keyboard HID. Cukup hubungkan ke laptop atau HP lalu tembak barcode di halaman Kasir.
+                            </p>
+                        </div>
+
+                        <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                            <button
+                                v-for="(label, key) in options.scanner_modes"
+                                :key="key"
+                                type="button"
+                                :class="[
+                                    'flex flex-col items-start rounded-xl border p-4 text-left transition-all',
+                                    form.scanner_mode === key
+                                        ? 'border-blue-600 bg-blue-50/70 shadow-sm ring-2 ring-blue-600/15'
+                                        : 'border-slate-200 bg-white hover:border-slate-300',
+                                ]"
+                                @click="form.scanner_mode = key"
+                            >
+                                <span class="text-sm font-semibold text-slate-900">{{ label }}</span>
+                                <span class="mt-1 text-xs text-slate-500">
+                                    {{
+                                        key === 'hid'
+                                            ? 'Scan barcode dari mana saja di halaman Kasir langsung masuk keranjang tanpa perlu klik kolom cari.'
+                                            : 'Scanner hanya terbaca ketika kursor diarahkan ke kolom pencarian barang.'
+                                    }}
+                                </span>
+                            </button>
+                        </div>
+
+                        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
+                            <label class="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800">
+                                <input
+                                    v-model="form.scanner_beep"
+                                    type="checkbox"
+                                    class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                                />
+                                <span>Bunyikan suara "Beep" saat scan berhasil</span>
+                            </label>
+                            <button
+                                type="button"
+                                class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                @click="playScanBeep('ok')"
+                            >
+                                Tes Suara Beep
+                            </button>
+                        </div>
+
+                        <!-- Interactive Scanner Tester / Simulator -->
+                        <div class="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                Uji & Simulasi Barcode Scanner
+                            </p>
+                            <p class="mt-0.5 text-xs text-slate-500">
+                                Tembak barcode pakai alat scanner di kotak ini, atau klik tombol simulasi jika belum punya alat fisik.
+                            </p>
+                            <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+                                <input
+                                    v-model="testScanInput"
+                                    type="text"
+                                    placeholder="Arahkan kursor ke sini lalu scan barcode (Enter)..."
+                                    class="block w-full rounded-xl border-slate-300 text-sm shadow-xs focus:border-blue-600 focus:ring-blue-600"
+                                    @keydown.enter.prevent="triggerTestScan()"
+                                />
+                                <button
+                                    type="button"
+                                    class="shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
+                                    @click="triggerTestScan('BRS-001')"
+                                >
+                                    Simulasi Scan (BRS-001)
+                                </button>
+                            </div>
+                            <div
+                                v-if="testScanResult"
+                                class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800"
+                            >
+                                <span>
+                                    Kode terdeteksi: <strong class="font-mono">{{ testScanResult.code }}</strong> ({{ testScanResult.mode }})
+                                </span>
+                                <span class="font-mono text-[11px] text-emerald-700">{{ testScanResult.time }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thermal Receipt Printer Card -->
+                    <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
+                        <div class="border-b border-slate-100 pb-4">
+                            <h3 class="text-base font-bold text-slate-900">Printer Struk Thermal (Bluetooth, Kabel USB & Browser)</h3>
+                            <p class="mt-0.5 text-xs text-slate-500">
+                                Mendukung printer kasir thermal 58mm dan 80mm berstandar ESC/POS (seperti Epson, Xprinter, Panda, Eppos, Iware, RPP02N).
+                            </p>
+                        </div>
+
+                        <div class="mt-5 space-y-5">
+                            <div>
+                                <label :class="labelClass">Metode Koneksi Printer</label>
+                                <div class="mt-2 grid gap-3 sm:grid-cols-3">
+                                    <button
+                                        v-for="(label, key) in options.printer_connections"
+                                        :key="key"
+                                        type="button"
+                                        :class="[
+                                            'flex flex-col items-start rounded-xl border p-3.5 text-left transition-all',
+                                            form.printer_connection === key
+                                                ? 'border-blue-600 bg-blue-50/70 shadow-sm ring-2 ring-blue-600/15'
+                                                : 'border-slate-200 bg-white hover:border-slate-300',
+                                        ]"
+                                        @click="form.printer_connection = key"
+                                    >
+                                        <span class="text-xs font-bold text-slate-900">{{ label }}</span>
+                                        <span class="mt-1 text-[11px] text-slate-500">
+                                            {{
+                                                key === 'browser'
+                                                    ? 'Paling universal. Jalan di semua HP & laptop lewat dialog cetak sistem.'
+                                                    : key === 'bluetooth'
+                                                        ? 'Kirim langsung perintah ESC/POS tanpa dialog print (Chrome/Edge HTTPS).'
+                                                        : 'Kirim langsung lewat kabel USB ke printer ESC/POS (Chrome/Edge HTTPS).'
+                                            }}
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label :class="labelClass">Lebar Kertas Thermal</label>
+                                    <div class="mt-2 grid gap-2.5">
+                                        <button
+                                            v-for="(label, key) in options.printer_paper_widths"
+                                            :key="key"
+                                            type="button"
+                                            :class="[
+                                                'rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition-all',
+                                                form.printer_paper_width === key
+                                                    ? 'border-blue-600 bg-blue-50/70 text-blue-800 ring-1 ring-blue-600/20'
+                                                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
+                                            ]"
+                                            @click="form.printer_paper_width = key"
+                                        >
+                                            {{ label }}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                                    <label class="flex cursor-pointer items-start gap-2.5 text-xs text-slate-700">
+                                        <input
+                                            v-model="form.printer_auto_print"
+                                            type="checkbox"
+                                            class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                                        />
+                                        <span>
+                                            <strong class="block text-sm text-slate-900">Otomatis cetak struk setelah bayar</strong>
+                                            Begitu transaksi selesai di Kasir, halaman struk langsung memicu pencetakan otomatis.
+                                        </span>
+                                    </label>
+
+                                    <div class="flex flex-wrap gap-2 pt-1">
+                                        <button
+                                            v-if="!btName"
+                                            type="button"
+                                            :disabled="hwBusy"
+                                            class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                                            @click="handleConnectBluetooth"
+                                        >
+                                            Hubungkan Bluetooth
+                                        </button>
+                                        <button
+                                            v-else
+                                            type="button"
+                                            class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800"
+                                            @click="handleDisconnectBluetooth"
+                                        >
+                                            BT: {{ btName }} (Putus)
+                                        </button>
+
+                                        <button
+                                            v-if="!usbName"
+                                            type="button"
+                                            :disabled="hwBusy"
+                                            class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                                            @click="handleConnectUsb"
+                                        >
+                                            Hubungkan Kabel USB
+                                        </button>
+                                        <button
+                                            v-else
+                                            type="button"
+                                            class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800"
+                                            @click="handleDisconnectUsb"
+                                        >
+                                            USB: {{ usbName }} (Putus)
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            :disabled="hwBusy"
+                                            class="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+                                            @click="handleTestPrint"
+                                        >
+                                            {{ hwBusy ? 'Memproses...' : 'Tes Cetak Struk' }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div
+                                v-if="hwStatus"
+                                class="rounded-xl border px-3.5 py-2.5 text-xs font-medium"
+                                :class="
+                                    hwStatus.type === 'ok'
+                                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                        : hwStatus.type === 'error'
+                                            ? 'border-rose-200 bg-rose-50 text-rose-800'
+                                            : 'border-slate-200 bg-slate-50 text-slate-700'
+                                "
+                            >
+                                {{ hwStatus.text }}
+                            </div>
+
+                            <!-- Live Thermal Receipt Paper Preview -->
+                            <div class="rounded-xl border border-slate-200 bg-slate-100/70 p-4">
+                                <p class="mb-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    Pratinjau Kertas Struk Thermal ({{ form.printer_paper_width }})
+                                </p>
+                                <div class="overflow-x-auto">
+                                    <pre
+                                        class="mx-auto rounded-lg border border-slate-200 bg-white p-4 font-mono text-[11px] leading-snug text-slate-800 shadow-sm"
+                                        :class="form.printer_paper_width === '80mm' ? 'w-fit min-w-[330px]' : 'w-fit min-w-[235px]'"
+                                    >{{ receiptPreviewText }}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 5: TENTANG WEBSITE & PANDUAN FITUR -->
                 <div v-show="activeTab === 'about'" class="space-y-6">
                     <!-- About Platform Card -->
                     <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">

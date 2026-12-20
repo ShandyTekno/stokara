@@ -33,6 +33,11 @@ class SettingUpdateRequest extends FormRequest
             'compact_mode' => ['nullable', 'boolean'],
             'receipt_footer' => ['nullable', 'string', 'max:200'],
             'qris_static' => ['nullable', 'string', 'max:512'],
+            'printer_connection' => ['nullable', 'string', Rule::in(array_keys(Store::PRINTER_CONNECTIONS))],
+            'printer_paper_width' => ['nullable', 'string', Rule::in(array_keys(Store::PRINTER_PAPER_WIDTHS))],
+            'printer_auto_print' => ['nullable', 'boolean'],
+            'scanner_mode' => ['nullable', 'string', Rule::in(array_keys(Store::SCANNER_MODES))],
+            'scanner_beep' => ['nullable', 'boolean'],
         ];
     }
 
@@ -54,6 +59,9 @@ class SettingUpdateRequest extends FormRequest
             'border_radius' => 'bentuk sudut',
             'receipt_footer' => 'catatan struk',
             'qris_static' => 'kode QRIS statis',
+            'printer_connection' => 'koneksi printer struk',
+            'printer_paper_width' => 'ukuran kertas thermal',
+            'scanner_mode' => 'mode barcode scanner',
         ];
     }
 }
