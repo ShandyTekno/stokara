@@ -118,17 +118,33 @@ const field =
                             class="group table-row-modern"
                         >
                             <td class="px-5 py-3.5">
-                                <Link
-                                    :href="route('sales.show', s.id)"
-                                    class="code-pill font-semibold"
-                                >
-                                    {{ s.invoice_number }}
-                                </Link>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <Link
+                                        :href="route('sales.show', s.id)"
+                                        class="code-pill font-semibold"
+                                    >
+                                        {{ s.invoice_number }}
+                                    </Link>
+                                    <span
+                                        v-if="s.status === 'void_requested'"
+                                        class="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
+                                    >
+                                        Menunggu Batal
+                                    </span>
+                                    <span
+                                        v-else-if="s.status === 'voided'"
+                                        class="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
+                                    >
+                                        Dibatalkan
+                                    </span>
+                                </div>
                             </td>
                             <td class="px-5 py-3.5 text-xs text-slate-500 font-medium whitespace-nowrap">{{ s.sold_at }}</td>
                             <td class="px-5 py-3.5 text-right font-medium text-slate-700">{{ formatNumber(s.items) }} item</td>
                             <td class="px-5 py-3.5 text-right font-medium text-slate-700">{{ formatNumber(s.total_units) }} pcs</td>
-                            <td class="px-5 py-3.5 text-right font-bold text-slate-900">{{ formatRupiah(s.total_amount) }}</td>
+                            <td class="px-5 py-3.5 text-right font-bold" :class="s.status === 'voided' ? 'text-slate-400 line-through' : 'text-slate-900'">
+                                {{ formatRupiah(s.total_amount) }}
+                            </td>
                             <td class="px-5 py-3.5">
                                 <span
                                     :class="[

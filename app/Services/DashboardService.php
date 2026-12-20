@@ -29,18 +29,18 @@ class DashboardService
         $today = today()->toDateString();
         $monthStart = today()->subDays(29)->startOfDay();
 
-        $todaySales = (float) Sale::whereDate('sold_at', $today)->sum('total_amount');
-        $monthSales = (float) Sale::where('sold_at', '>=', $monthStart)->sum('total_amount');
+        $todaySales = (float) Sale::notVoided()->whereDate('sold_at', $today)->sum('total_amount');
+        $monthSales = (float) Sale::notVoided()->where('sold_at', '>=', $monthStart)->sum('total_amount');
 
         $todayProfit = (float) SaleDetail::query()
             ->join('products', 'products.id', '=', 'sale_details.product_id')
-            ->whereIn('sale_details.sale_id', Sale::whereDate('sold_at', $today)->select('id'))
+            ->whereIn('sale_details.sale_id', Sale::notVoided()->whereDate('sold_at', $today)->select('id'))
             ->selectRaw('COALESCE(SUM((sale_details.unit_price - products.purchase_price) * sale_details.quantity), 0) as profit')
             ->value('profit');
 
         $monthProfit = (float) SaleDetail::query()
             ->join('products', 'products.id', '=', 'sale_details.product_id')
-            ->whereIn('sale_details.sale_id', Sale::where('sold_at', '>=', $monthStart)->select('id'))
+            ->whereIn('sale_details.sale_id', Sale::notVoided()->where('sold_at', '>=', $monthStart)->select('id'))
             ->selectRaw('COALESCE(SUM((sale_details.unit_price - products.purchase_price) * sale_details.quantity), 0) as profit')
             ->value('profit');
 
@@ -51,7 +51,7 @@ class DashboardService
             'total_stock' => (int) Product::sum('stock'),
             'low_stock_count' => Product::lowStock()->count(),
             'out_of_stock_count' => Product::outOfStock()->count(),
-            'today_transactions' => Sale::whereDate('sold_at', $today)->count(),
+            'today_transactions' => Sale::notVoided()->whereDate('sold_at', $today)->count(),
             'today_sales' => $todaySales,
             'today_profit' => $todayProfit,
             'today_margin' => $todayMargin,
@@ -80,7 +80,7 @@ class DashboardService
         $days = $this->lastDays();
         $dayExpr = $this->dateExpr('sold_at');
 
-        $totals = Sale::where('sold_at', '>=', $days[0]->copy()->startOfDay())
+        $totals = Sale::notVoided()->where('sold_at', '>=', $days[0]->copy()->startOfDay())
             ->selectRaw("{$dayExpr} as day, SUM(total_amount) as total")
             ->groupByRaw($dayExpr)
             ->pluck('total', 'day');

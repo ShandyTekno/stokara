@@ -24,6 +24,7 @@ class SaleRequest extends FormRequest
                 Rule::requiredIf($this->input('payment_method') === PaymentMethod::Tunai->value),
                 'numeric', 'min:0', 'max:9999999999999',
             ],
+            'discount_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'notes' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => [
@@ -39,6 +40,7 @@ class SaleRequest extends FormRequest
         return [
             'payment_method' => 'metode pembayaran',
             'amount_paid' => 'uang diterima',
+            'discount_amount' => 'diskon',
             'notes' => 'catatan',
             'items' => 'keranjang',
             'items.*.product_id' => 'barang',

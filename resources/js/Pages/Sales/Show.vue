@@ -1,8 +1,9 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import BackButton from '@/Components/BackButton.vue';
+import Modal from '@/Components/Modal.vue';
 import { formatNumber, formatRupiah } from '@/utils/format';
 import {
     buildEscPosReceipt,
@@ -15,6 +16,7 @@ import {
 const props = defineProps({ sale: Object, store: Object });
 
 const page = usePage();
+const isAdmin = computed(() => page.props.auth?.user?.role === 'admin');
 const settings = computed(() => page.props.site?.settings ?? {});
 const printerConnection = computed(() => settings.value.printer_connection ?? 'browser');
 const paperWidth = computed(() => settings.value.printer_paper_width ?? '58mm');
@@ -23,6 +25,11 @@ const autoPrint = computed(() => Boolean(settings.value.printer_auto_print ?? fa
 const logoFailed = ref(false);
 const printing = ref(false);
 const printNotice = ref(null);
+
+const showVoidModal = ref(false);
+const voidReason = ref('');
+const voidError = ref('');
+const voidBusy = ref(false);
 
 const directButtonLabel = computed(() => {
     if (printerConnection.value === 'bluetooth') {
@@ -64,6 +71,65 @@ async function printDirect() {
     }
 }
 
+function submitVoidAction() {
+    voidError.value = '';
+    if (!isAdmin.value && voidReason.value.trim().length < 3) {
+        voidError.value = 'Tuliskan alasan pembatalan minimal 3 karakter.';
+        return;
+    }
+
+    voidBusy.value = true;
+    const targetRoute = isAdmin.value
+        ? route('sales.void.approve', props.sale.id)
+        : route('sales.void.request', props.sale.id);
+
+    router.post(
+        targetRoute,
+        { reason: voidReason.value.trim() },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                showVoidModal.value = false;
+                voidReason.value = '';
+            },
+            onError: (errors) => {
+                voidError.value = errors.reason || 'Gagal memproses pembatalan.';
+            },
+            onFinish: () => {
+                voidBusy.value = false;
+            },
+        },
+    );
+}
+
+function approvePendingVoid() {
+    voidBusy.value = true;
+    router.post(
+        route('sales.void.approve', props.sale.id),
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                voidBusy.value = false;
+            },
+        },
+    );
+}
+
+function rejectPendingVoid() {
+    voidBusy.value = true;
+    router.post(
+        route('sales.void.reject', props.sale.id),
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                voidBusy.value = false;
+            },
+        },
+    );
+}
+
 onMounted(() => {
     if (autoPrint.value && page.props.flash?.success && printerConnection.value === 'browser') {
         setTimeout(() => window.print(), 350);
@@ -84,6 +150,14 @@ onMounted(() => {
                 <BackButton :href="route('sales.index')" label="Kembali ke Penjualan" />
                 <div class="flex flex-wrap items-center gap-2">
                     <button
+                        v-if="sale.status === 'completed'"
+                        type="button"
+                        class="btn-danger"
+                        @click="showVoidModal = true"
+                    >
+                        {{ isAdmin ? 'Batalkan / Retur' : 'Ajukan Pembatalan' }}
+                    </button>
+                    <button
                         type="button"
                         :disabled="printing"
                         class="btn-secondary"
@@ -103,6 +177,49 @@ onMounted(() => {
                         Transaksi Baru
                     </Link>
                 </div>
+            </div>
+
+            <!-- Void Status & Admin Approval Banner -->
+            <div
+                v-if="sale.status === 'void_requested'"
+                class="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 print:hidden sm:flex-row sm:items-center sm:justify-between"
+            >
+                <div>
+                    <p class="font-bold">Menunggu Konfirmasi Pembatalan Pemilik Toko</p>
+                    <p class="mt-0.5">
+                        Diajukan oleh <strong>{{ sale.void_requester || 'Kasir' }}</strong>
+                        <span v-if="sale.void_reason"> · Alasan: "{{ sale.void_reason }}"</span>
+                    </p>
+                </div>
+                <div v-if="isAdmin" class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        :disabled="voidBusy"
+                        class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                        @click="rejectPendingVoid"
+                    >
+                        Tolak
+                    </button>
+                    <button
+                        type="button"
+                        :disabled="voidBusy"
+                        class="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700"
+                        @click="approvePendingVoid"
+                    >
+                        Setujui & Kembalikan Stok
+                    </button>
+                </div>
+            </div>
+
+            <div
+                v-else-if="sale.status === 'voided'"
+                class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 print:hidden"
+            >
+                <p class="font-bold">Transaksi Dibatalkan / Retur</p>
+                <p class="mt-0.5">
+                    Disetujui oleh <strong>{{ sale.void_approver || 'Pemilik' }}</strong> ({{ sale.voided_at }})
+                    <span v-if="sale.void_reason"> · Alasan: "{{ sale.void_reason }}"</span>. Stok barang sudah dikembalikan ke sistem.
+                </p>
             </div>
 
             <div
@@ -183,9 +300,15 @@ onMounted(() => {
                 </table>
 
                 <dl class="mt-4 space-y-1.5 border-t border-dashed border-slate-200 pt-4 text-sm print:text-[11px]">
+                    <div v-if="sale.discount_amount > 0" class="flex justify-between text-slate-600">
+                        <dt>Diskon</dt>
+                        <dd class="font-semibold text-rose-600">-{{ formatRupiah(sale.discount_amount) }}</dd>
+                    </div>
                     <div class="flex justify-between text-base font-bold text-blue-700 print:text-xs print:text-slate-900">
                         <dt>Total</dt>
-                        <dd>{{ formatRupiah(sale.total_amount) }}</dd>
+                        <dd :class="sale.status === 'voided' ? 'line-through text-slate-400' : ''">
+                            {{ formatRupiah(sale.total_amount) }}
+                        </dd>
                     </div>
                     <div class="flex justify-between text-slate-600">
                         <dt>{{ sale.payment }}</dt>
@@ -202,5 +325,45 @@ onMounted(() => {
                 </p>
             </section>
         </div>
+
+        <!-- Modal Ajukan / Konfirmasi Pembatalan -->
+        <Modal :show="showVoidModal" max-width="md" @close="showVoidModal = false">
+            <div class="p-6">
+                <h3 class="text-base font-semibold text-[var(--ink)]">
+                    {{ isAdmin ? 'Batalkan / Retur Transaksi?' : 'Ajukan Pembatalan Transaksi?' }}
+                </h3>
+                <p class="mt-1 text-xs leading-relaxed text-[var(--ink-2)]">
+                    <template v-if="isAdmin">
+                        Nota <strong>{{ sale.invoice_number }}</strong> akan ditandai dibatalkan dan seluruh stok barang pada nota ini otomatis dikembalikan ke inventaris.
+                    </template>
+                    <template v-else>
+                        Pengajuan akan dikirim ke Pemilik Toko (Admin). Stok dan omzet tidak berubah sebelum Pemilik Toko menyetujuinya.
+                    </template>
+                </p>
+
+                <div class="mt-4">
+                    <label for="void_reason" class="field-label">Alasan pembatalan</label>
+                    <input
+                        id="void_reason"
+                        v-model="voidReason"
+                        type="text"
+                        placeholder="Contoh: Pembeli batal beli / salah input barang"
+                        class="field-input w-full"
+                    />
+                    <p v-if="voidError" class="mt-1.5 text-xs font-medium text-[var(--danger)]">
+                        {{ voidError }}
+                    </p>
+                </div>
+
+                <div class="mt-6 flex justify-end gap-2">
+                    <button type="button" class="btn-secondary" :disabled="voidBusy" @click="showVoidModal = false">
+                        Tutup
+                    </button>
+                    <button type="button" class="btn-danger" :disabled="voidBusy" @click="submitVoidAction">
+                        {{ voidBusy ? 'Memproses...' : (isAdmin ? 'Ya, Batalkan & Kembalikan Stok' : 'Kirim Pengajuan') }}
+                    </button>
+                </div>
+            </div>
+        </Modal>
     </AuthenticatedLayout>
 </template>

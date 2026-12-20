@@ -39,7 +39,7 @@ class SaleController extends Controller
             ->when($payment, fn ($q, $m) => $q->where('payment_method', $m));
 
         $sales = (clone $base)
-            ->with('user:id,name')
+            ->with(['user:id,name', 'voidRequester:id,name'])
             ->withCount('details')
             ->withSum('details', 'quantity')
             ->latest('sold_at')
@@ -53,18 +53,24 @@ class SaleController extends Controller
                 'items' => $s->details_count,
                 'total_units' => (int) $s->details_sum_quantity,
                 'total_amount' => (float) $s->total_amount,
+                'discount_amount' => (float) $s->discount_amount,
                 'payment' => $s->payment_method->label(),
                 'payment_value' => $s->payment_method->value,
+                'status' => $s->status ?? Sale::STATUS_COMPLETED,
+                'void_reason' => $s->void_reason,
                 'user' => $s->user?->name,
             ]);
+
+        $activeBase = (clone $base)->notVoided();
 
         return Inertia::render('Sales/Index', [
             'sales' => $sales,
             'summary' => [
-                'count' => (clone $base)->count(),
-                'total_amount' => (float) (clone $base)->sum('total_amount'),
-                'cash_total' => (float) (clone $base)->where('payment_method', PaymentMethod::Tunai->value)->sum('total_amount'),
-                'qris_total' => (float) (clone $base)->where('payment_method', PaymentMethod::Qris->value)->sum('total_amount'),
+                'count' => (clone $activeBase)->count(),
+                'total_amount' => (float) (clone $activeBase)->sum('total_amount'),
+                'cash_total' => (float) (clone $activeBase)->where('payment_method', PaymentMethod::Tunai->value)->sum('total_amount'),
+                'qris_total' => (float) (clone $activeBase)->where('payment_method', PaymentMethod::Qris->value)->sum('total_amount'),
+                'void_requested_count' => Sale::where('status', Sale::STATUS_VOID_REQUESTED)->count(),
             ],
             'filters' => [
                 'search' => $request->input('search', ''),
@@ -119,7 +125,7 @@ class SaleController extends Controller
 
     public function show(Request $request, Sale $sale): Response
     {
-        $sale->load(['user:id,name', 'details.product']);
+        $sale->load(['user:id,name', 'voidRequester:id,name', 'voidApprover:id,name', 'details.product']);
         $store = $request->user()->store;
         $settings = $store ? $store->resolvedSettings() : [];
 
@@ -140,9 +146,15 @@ class SaleController extends Controller
                 'payment' => $sale->payment_method->label(),
                 'payment_value' => $sale->payment_method->value,
                 'total_amount' => (float) $sale->total_amount,
+                'discount_amount' => (float) $sale->discount_amount,
                 'amount_paid' => (float) $sale->amount_paid,
                 'change_amount' => (float) $sale->change_amount,
                 'notes' => $sale->notes,
+                'status' => $sale->status ?? Sale::STATUS_COMPLETED,
+                'void_reason' => $sale->void_reason,
+                'void_requester' => $sale->voidRequester?->name,
+                'void_approver' => $sale->voidApprover?->name,
+                'voided_at' => $sale->voided_at?->format('d/m/Y H:i'),
                 'details' => $sale->details->map(fn ($d) => [
                     'id' => $d->id,
                     'product_id' => $d->product_id,
@@ -156,5 +168,37 @@ class SaleController extends Controller
                 ])->values(),
             ],
         ]);
+    }
+
+    public function requestVoid(Request $request, Sale $sale, StockService $stock): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+        ], [
+            'reason.required' => 'Alasan pembatalan wajib diisi.',
+            'reason.min' => 'Alasan pembatalan minimal 3 karakter.',
+        ]);
+
+        $stock->requestVoid($sale, $data['reason'], $request->user());
+
+        return back()->with('success', 'Pengajuan pembatalan dikirim. Menunggu konfirmasi pemilik toko.');
+    }
+
+    public function approveVoid(Request $request, Sale $sale, StockService $stock): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $stock->approveVoid($sale, $request->user(), $data['reason'] ?? null);
+
+        return back()->with('success', "Transaksi {$sale->invoice_number} dibatalkan dan stok barang telah dikembalikan.");
+    }
+
+    public function rejectVoid(Sale $sale, StockService $stock): RedirectResponse
+    {
+        $stock->rejectVoid($sale);
+
+        return back()->with('success', "Pengajuan pembatalan {$sale->invoice_number} ditolak. Transaksi tetap berlaku.");
     }
 }

@@ -29,6 +29,7 @@ let scanTimer = null;
 const form = useForm({
     payment_method: 'tunai',
     amount_paid: '',
+    discount_amount: '',
     notes: '',
     items: [],
 });
@@ -68,7 +69,12 @@ const cartQtyMap = computed(() => {
 const qty = (line) => Number(line.quantity) || 0;
 const subtotal = (line) => qty(line) * line.price;
 const totalUnits = computed(() => form.items.reduce((sum, l) => sum + qty(l), 0));
-const total = computed(() => form.items.reduce((sum, l) => sum + subtotal(l), 0));
+const grossTotal = computed(() => form.items.reduce((sum, l) => sum + subtotal(l), 0));
+const discount = computed(() => {
+    const d = Number(form.discount_amount) || 0;
+    return Math.min(Math.max(0, d), grossTotal.value);
+});
+const total = computed(() => Math.max(0, grossTotal.value - discount.value));
 const paid = computed(() => Number(form.amount_paid) || 0);
 const hasPaidInput = computed(
     () => form.amount_paid !== '' && form.amount_paid !== null && form.amount_paid !== undefined,
@@ -214,6 +220,7 @@ const removeLine = (index) => form.items.splice(index, 1);
 const clearCart = () => {
     form.items = [];
     form.amount_paid = '';
+    form.discount_amount = '';
 };
 
 const lineErrors = (index) =>
@@ -226,6 +233,7 @@ function submit() {
     form.transform((data) => ({
         payment_method: data.payment_method,
         amount_paid: data.payment_method === 'tunai' ? data.amount_paid : null,
+        discount_amount: Number(data.discount_amount) || 0,
         notes: data.notes,
         items: data.items.map((l) => ({ product_id: l.product_id, quantity: l.quantity })),
     })).post(route('sales.store'));
@@ -476,6 +484,25 @@ function submit() {
                         >
                             <span>{{ m.label }}</span>
                         </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3">
+                        <label for="discount_amount" class="text-[12px] font-medium text-[var(--ink-2)]">Diskon (Rp)</label>
+                        <input
+                            id="discount_amount"
+                            v-model="form.discount_amount"
+                            type="number"
+                            min="0"
+                            :max="grossTotal"
+                            step="500"
+                            placeholder="0"
+                            class="field-input num h-8 w-32 text-xs"
+                        />
+                    </div>
+
+                    <div v-if="discount > 0" class="flex items-baseline justify-between text-[12px] text-[var(--ink-2)]">
+                        <span>Subtotal sebelum diskon</span>
+                        <span class="num">{{ formatRupiah(grossTotal) }}</span>
                     </div>
 
                     <div class="flex items-baseline justify-between">

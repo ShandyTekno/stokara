@@ -47,6 +47,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/penjualan/tambah', [SaleController::class, 'create'])->name('sales.create');
     Route::post('/penjualan', [SaleController::class, 'store'])->name('sales.store');
     Route::get('/penjualan/{sale}', [SaleController::class, 'show'])->name('sales.show');
+    Route::post('/penjualan/{sale}/ajukan-batal', [SaleController::class, 'requestVoid'])->name('sales.void.request');
 
     // Semua role: monitoring stok
     Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
@@ -56,6 +57,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Barang (harus sebelum /barang/{product})
         Route::get('/barang/tambah', [ProductController::class, 'create'])->name('products.create');
         Route::get('/barang/generate-code', [ProductController::class, 'generateCode'])->name('products.generate-code');
+        Route::get('/barang/import/template', [\App\Http\Controllers\ProductImportController::class, 'template'])->name('products.import.template');
+        Route::post('/barang/import', [\App\Http\Controllers\ProductImportController::class, 'import'])->name('products.import');
         Route::post('/barang', [ProductController::class, 'store'])->name('products.store');
         Route::get('/barang/{product}/ubah', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('/barang/{product}', [ProductController::class, 'update'])->name('products.update');
@@ -114,6 +117,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Stock Opname (penyesuaian stok fisik)
         Route::get('/stock-opname', [StockOpnameController::class, 'index'])->name('stock-opnames.index');
         Route::post('/stock-opname', [StockOpnameController::class, 'store'])->name('stock-opnames.store');
+
+        // Konfirmasi pembatalan transaksi kasir (hanya admin/pemilik)
+        Route::post('/penjualan/{sale}/setujui-batal', [SaleController::class, 'approveVoid'])->name('sales.void.approve');
+        Route::post('/penjualan/{sale}/tolak-batal', [SaleController::class, 'rejectVoid'])->name('sales.void.reject');
 
         // Konfirmasi barang kadaluwarsa dari Dashboard
         Route::post('/kadaluwarsa/{detail}/konfirmasi', [ExpiryAlertController::class, 'resolve'])

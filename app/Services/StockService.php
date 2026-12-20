@@ -242,28 +242,141 @@ class StockService
                 );
             }
 
-            if ($method === PaymentMethod::Tunai) {
-                $paid = round((float) ($data['amount_paid'] ?? 0), 2);
+                $grossTotal = $total;
+                $discount = round(max(0, (float) ($data['discount_amount'] ?? 0)), 2);
 
-                if ($paid < $total) {
+                if ($discount > $grossTotal) {
                     throw ValidationException::withMessages([
-                        'amount_paid' => 'Uang diterima kurang dari total belanja (Rp '.number_format($total, 0, ',', '.').').',
+                        'discount_amount' => 'Diskon tidak boleh melebihi total belanja.',
                     ]);
                 }
 
-                $change = round($paid - $total, 2);
-            } else {
-                $paid = $total; // QRIS: dibayar pas
-                $change = 0.0;
-            }
+                $netTotal = round($grossTotal - $discount, 2);
 
-            $sale->total_amount = $total;
-            $sale->amount_paid = $paid;
-            $sale->change_amount = $change;
-            $sale->save();
+                if ($method === PaymentMethod::Tunai) {
+                    $paid = round((float) ($data['amount_paid'] ?? 0), 2);
+
+                    if ($paid < $netTotal) {
+                        throw ValidationException::withMessages([
+                            'amount_paid' => 'Uang diterima kurang dari total belanja (Rp '.number_format($netTotal, 0, ',', '.').').',
+                        ]);
+                    }
+
+                    $change = round($paid - $netTotal, 2);
+                } else {
+                    $paid = $netTotal; // QRIS: dibayar pas
+                    $change = 0.0;
+                }
+
+                $sale->total_amount = $netTotal;
+                $sale->discount_amount = $discount;
+                $sale->amount_paid = $paid;
+                $sale->change_amount = $change;
+                $sale->save();
 
             return $sale;
         });
+    }
+
+    /**
+     * Karyawan atau admin mengajukan pembatalan transaksi (stok belum berubah sebelum disetujui admin).
+     */
+    public function requestVoid(Sale $sale, string $reason, User $user): Sale
+    {
+        if ($sale->isVoided()) {
+            throw ValidationException::withMessages([
+                'reason' => 'Transaksi ini sudah dibatalkan.',
+            ]);
+        }
+
+        $sale->update([
+            'status' => Sale::STATUS_VOID_REQUESTED,
+            'void_reason' => trim($reason),
+            'void_requested_by' => $user->id,
+        ]);
+
+        return $sale;
+    }
+
+    /**
+     * Hanya admin: menyetujui pembatalan/retur transaksi, mengembalikan stok, dan mencatat mutasi.
+     */
+    public function approveVoid(Sale $sale, User $admin, ?string $reason = null): Sale
+    {
+        return DB::transaction(function () use ($sale, $admin, $reason): Sale {
+            /** @var Sale $locked */
+            $locked = Sale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->isVoided()) {
+                throw ValidationException::withMessages([
+                    'reason' => 'Transaksi ini sudah dibatalkan sebelumnya.',
+                ]);
+            }
+
+            $locked->load('details');
+            $storeId = $locked->store_id;
+            $this->lockStore($storeId);
+
+            $items = $locked->details->map(fn ($d) => ['product_id' => $d->product_id])->all();
+            $products = $this->lockProducts($items, $storeId);
+
+            foreach ($locked->details as $detail) {
+                /** @var Product|null $product */
+                $product = $products[$detail->product_id] ?? null;
+                if (! $product) {
+                    continue;
+                }
+
+                $qty = (int) $detail->quantity;
+                $before = (int) $product->stock;
+                $after = min(self::MAX_STOCK, $before + $qty);
+                $product->stock = $after;
+                $product->save();
+
+                $this->recordMovement(
+                    $product,
+                    $admin,
+                    StockMovementType::Adjustment,
+                    $qty,
+                    $before,
+                    $after,
+                    $locked,
+                    "Pembatalan/Retur {$locked->invoice_number}",
+                );
+            }
+
+            $finalReason = trim((string) ($reason ?: $locked->void_reason ?: 'Dibatalkan oleh pemilik toko'));
+
+            $locked->update([
+                'status' => Sale::STATUS_VOIDED,
+                'void_reason' => $finalReason,
+                'void_requested_by' => $locked->void_requested_by ?? $admin->id,
+                'void_approved_by' => $admin->id,
+                'voided_at' => now(),
+            ]);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Hanya admin: menolak pengajuan pembatalan sehingga transaksi tetap sah.
+     */
+    public function rejectVoid(Sale $sale): Sale
+    {
+        if ($sale->isVoided()) {
+            throw ValidationException::withMessages([
+                'reason' => 'Transaksi yang sudah dibatalkan tidak bisa dipulihkan.',
+            ]);
+        }
+
+        $sale->update([
+            'status' => Sale::STATUS_COMPLETED,
+            'void_reason' => null,
+            'void_requested_by' => null,
+        ]);
+
+        return $sale;
     }
 
     /**

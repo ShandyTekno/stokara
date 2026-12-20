@@ -1,10 +1,12 @@
 <script setup>
 import { onBeforeUnmount, ref, watch } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
 import StockBadge from '@/Components/StockBadge.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
+import Modal from '@/Components/Modal.vue';
+import InputError from '@/Components/InputError.vue';
 import { formatNumber, formatRupiah } from '@/utils/format';
 
 const props = defineProps({
@@ -38,6 +40,21 @@ onBeforeUnmount(() => clearTimeout(timer));
 
 const deleting = ref(null);
 const processing = ref(false);
+const showImportModal = ref(false);
+const importForm = useForm({
+    file: null,
+});
+
+function submitImport() {
+    importForm.post(route('products.import'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            showImportModal.value = false;
+            importForm.reset('file');
+        },
+    });
+}
 
 function confirmDelete() {
     router.delete(route('products.destroy', deleting.value.id), {
@@ -79,9 +96,14 @@ function confirmDelete() {
                         <option :value="100">100 / hal</option>
                     </select>
                 </div>
-                <Link v-if="can.manage" :href="route('products.create')" class="btn-primary shrink-0">
-                    Tambah Barang
-                </Link>
+                <div v-if="can.manage" class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" class="btn-secondary" @click="showImportModal = true">
+                        Import Excel
+                    </button>
+                    <Link :href="route('products.create')" class="btn-primary">
+                        Tambah Barang
+                    </Link>
+                </div>
             </div>
 
             <div class="data-table-wrap">
@@ -170,5 +192,50 @@ function confirmDelete() {
             @close="deleting = null"
             @confirm="confirmDelete"
         />
+
+        <Modal :show="showImportModal" max-width="lg" @close="showImportModal = false">
+            <form class="space-y-4 p-6" @submit.prevent="submitImport">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-semibold text-[var(--ink)]">Import Barang Massal (Excel / CSV)</h3>
+                        <p class="mt-1 text-xs text-[var(--ink-2)]">
+                            Tambahkan ratusan barang sekaligus. Kategori & pemasok baru otomatis dibuat jika belum ada.
+                        </p>
+                    </div>
+                    <a
+                        :href="route('products.import.template')"
+                        class="btn-secondary shrink-0 text-xs"
+                    >
+                        Unduh Template
+                    </a>
+                </div>
+
+                <div>
+                    <label for="import_file" class="field-label">Pilih file (.xlsx, .xls, atau .csv)</label>
+                    <input
+                        id="import_file"
+                        type="file"
+                        accept=".xlsx,.xls,.csv"
+                        required
+                        class="block w-full text-sm text-[var(--ink-2)] file:mr-3 file:rounded-[var(--radius-control)] file:border-0 file:bg-[var(--accent-soft)] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[var(--accent)]"
+                        @change="importForm.file = $event.target.files?.[0] ?? null"
+                    />
+                    <InputError class="mt-1.5" :message="importForm.errors.file" />
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" class="btn-secondary" @click="showImportModal = false">
+                        Batal
+                    </button>
+                    <button
+                        type="submit"
+                        :disabled="importForm.processing || !importForm.file"
+                        class="btn-primary"
+                    >
+                        {{ importForm.processing ? 'Mengimpor...' : 'Mulai Import' }}
+                    </button>
+                </div>
+            </form>
+        </Modal>
     </AuthenticatedLayout>
 </template>
