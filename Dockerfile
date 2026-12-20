@@ -12,16 +12,25 @@ RUN install-php-extensions pdo_pgsql pgsql gd zip intl bcmath opcache
 RUN a2enmod rewrite headers
 COPY docker/apache-vhost.conf /etc/apache2/sites-available/000-default.conf
 
-# Production PHP INI tuning
+# Production PHP & Apache tuning (safe for 256MB free containers)
 RUN { \
-        echo "memory_limit=256M"; \
+        echo "memory_limit=128M"; \
         echo "upload_max_filesize=10M"; \
         echo "post_max_size=12M"; \
         echo "opcache.enable=1"; \
-        echo "opcache.memory_consumption=128"; \
-        echo "opcache.max_accelerated_files=10000"; \
+        echo "opcache.memory_consumption=48"; \
+        echo "opcache.max_accelerated_files=8000"; \
         echo "opcache.validate_timestamps=0"; \
-    } > /usr/local/etc/php/conf.d/99-stokara.ini
+    } > /usr/local/etc/php/conf.d/99-stokara.ini \
+    && { \
+        echo "<IfModule mpm_prefork_module>"; \
+        echo "    StartServers 2"; \
+        echo "    MinSpareServers 1"; \
+        echo "    MaxSpareServers 3"; \
+        echo "    MaxRequestWorkers 10"; \
+        echo "    MaxConnectionsPerChild 500"; \
+        echo "</IfModule>"; \
+    } > /etc/apache2/mods-available/mpm_prefork.conf
 
 # Stage 1: Install PHP production dependencies
 FROM base AS vendor
@@ -56,6 +65,6 @@ COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
     && chmod +x /usr/local/bin/entrypoint.sh
 
-EXPOSE 10000
+EXPOSE 3000
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
