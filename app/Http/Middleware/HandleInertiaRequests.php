@@ -32,7 +32,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user()?->loadMissing('store');
-        $store = $user?->store ?? Store::first();
+        $store = $user?->store;
 
         return [
             ...parent::share($request),
@@ -51,8 +51,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'site' => [
                 'app_name' => $store?->app_name ?: config('app.name', 'STOKARA'),
-                'store_name' => $store?->name ?: 'Toko',
-                'tagline' => $store?->tagline ?: 'Sistem Manajemen Stok & Kasir Modern',
+                'store_name' => $store?->name ?: ($user ? 'Toko' : 'Platform Manajemen Stok & Kasir'),
+                'tagline' => $store?->tagline ?: 'Kelola Stok, Kendalikan Bisnis.',
                 'phone' => $store?->phone,
                 'address' => $store?->address,
                 'logo_url' => $store?->logo_url,

@@ -15,7 +15,19 @@ Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store'])->middleware('throttle:6,1');
+    Route::post('register/send-otp', [RegisteredUserController::class, 'sendOtp'])
+        ->middleware('throttle:5,1,reg-otp-send')
+        ->name('register.send-otp');
+
+    Route::post('register/resend-otp', [RegisteredUserController::class, 'resendOtp'])
+        ->middleware('throttle:5,1,reg-otp-resend')
+        ->name('register.resend-otp');
+
+    Route::post('register/reset-otp', [RegisteredUserController::class, 'resetOtp'])
+        ->name('register.reset-otp');
+
+    Route::post('register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:10,1,reg-otp-verify');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');

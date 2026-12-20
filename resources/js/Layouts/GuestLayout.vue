@@ -3,6 +3,13 @@ import { computed, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { useTheme } from '@/composables/useTheme';
 
+defineProps({
+    wide: {
+        type: Boolean,
+        default: false,
+    },
+});
+
 useTheme();
 
 const page = usePage();
@@ -90,8 +97,8 @@ const logoFailed = ref(false);
         </aside>
 
         <!-- Right Panel: Auth Form -->
-        <div class="flex flex-col justify-center px-5 py-10 sm:px-8 lg:col-span-6 lg:px-12 xl:col-span-5 xl:px-16">
-            <div class="mx-auto w-full max-w-[400px]">
+        <div class="flex flex-col justify-center px-5 py-8 sm:px-8 lg:col-span-6 lg:px-10 xl:col-span-5 xl:px-14">
+            <div class="mx-auto w-full" :class="wide ? 'max-w-[468px]' : 'max-w-[400px]'">
                 <!-- Mobile Brand Header (shown only below lg) -->
                 <div class="mb-7 flex items-center gap-3 lg:hidden">
                     <img

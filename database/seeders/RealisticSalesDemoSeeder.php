@@ -113,8 +113,8 @@ class RealisticSalesDemoSeeder extends Seeder
         // Habis (0), Menipis / Mendesak, dan sisanya Aman
         $stopRestockLastDays = ['MNY-001', 'SBN-001', 'BRS-001', 'TLR-001', 'MIE-001', 'KOP-001', 'TPG-001', 'MNY-002', 'AYA-001'];
 
-        $endDate = Carbon::parse('2026-12-16')->startOfDay();
-        $startDate = $endDate->copy()->subDays(29); // 2026-11-17 s.d. 2026-12-16 (30 hari penuh)
+        $endDate = today()->startOfDay();
+        $startDate = $endDate->copy()->subDays(29); // 30 hari penuh hingga hari ini
 
         // Lacak stok berjalan di memori (akan disinkronkan ke DB via StockMovement & Product)
         $runningStock = [];
@@ -142,6 +142,11 @@ class RealisticSalesDemoSeeder extends Seeder
             &$totalRevenue
         ): void {
             $stockInSeqByDate = [];
+            $pendingSales = [];
+            $pendingSaleDetails = [];
+            $pendingSaleMovements = [];
+            $pendingStockInDetails = [];
+            $pendingStockInMovements = [];
 
             for ($day = $startDate->copy(); $day->lte($endDate); $day->addDay()) {
                 $dateKey = $day->format('Ymd');
@@ -198,8 +203,10 @@ class RealisticSalesDemoSeeder extends Seeder
                         foreach ($entries as [$product, $packs, $perPack]) {
                             $qtyAdded = $packs * $perPack;
                             $unitCost = (float) $product->purchase_price;
+                            $ts = $restockTime->toDateTimeString();
 
-                            $detail = new StockInDetail([
+                            $pendingStockInDetails[] = [
+                                'store_id' => $store->id,
                                 'stock_in_id' => $stockIn->id,
                                 'product_id' => $product->id,
                                 'input_quantity' => $packs,
@@ -208,31 +215,28 @@ class RealisticSalesDemoSeeder extends Seeder
                                 'quantity' => $qtyAdded,
                                 'unit_cost' => $unitCost,
                                 'subtotal' => $qtyAdded * $unitCost,
-                            ]);
-                            $detail->store_id = $store->id;
-                            $detail->created_at = $restockTime;
-                            $detail->updated_at = $restockTime;
-                            $detail->save();
+                                'created_at' => $ts,
+                                'updated_at' => $ts,
+                            ];
 
                             $before = $runningStock[$product->code];
                             $after = $before + $qtyAdded;
                             $runningStock[$product->code] = $after;
 
-                            $movement = new StockMovement([
+                            $pendingStockInMovements[] = [
+                                'store_id' => $store->id,
                                 'product_id' => $product->id,
                                 'user_id' => $admin->id,
-                                'type' => StockMovementType::StockIn,
+                                'type' => StockMovementType::StockIn->value,
                                 'quantity_change' => $qtyAdded,
                                 'stock_before' => $before,
                                 'stock_after' => $after,
                                 'reference_type' => StockIn::class,
                                 'reference_id' => $stockIn->id,
                                 'notes' => 'Restock berkala dari pemasok',
-                            ]);
-                            $movement->store_id = $store->id;
-                            $movement->created_at = $restockTime;
-                            $movement->updated_at = $restockTime;
-                            $movement->save();
+                                'created_at' => $ts,
+                                'updated_at' => $ts,
+                            ];
                         }
 
                         $totalStockInsCreated++;
@@ -336,63 +340,99 @@ class RealisticSalesDemoSeeder extends Seeder
                         : $totalAmount;
                     $changeAmount = max(0.0, $amountPaid - $totalAmount);
 
-                    $sale = new Sale([
+                    $ts = $soldAt->toDateTimeString();
+                    $pendingSales[] = [
+                        'store_id' => $store->id,
                         'user_id' => $cashier->id,
                         'invoice_number' => $invoiceNumber,
-                        'sold_at' => $soldAt,
+                        'sold_at' => $ts,
                         'total_amount' => $totalAmount,
                         'amount_paid' => $amountPaid,
                         'change_amount' => $changeAmount,
-                        'payment_method' => $paymentMethod,
+                        'payment_method' => $paymentMethod->value,
                         'notes' => self::DEMO_NOTE,
-                    ]);
-                    $sale->store_id = $store->id;
-                    $sale->created_at = $soldAt;
-                    $sale->updated_at = $soldAt;
-                    $sale->save();
+                        'created_at' => $ts,
+                        'updated_at' => $ts,
+                    ];
 
                     foreach ($lineItems as $item) {
                         /** @var Product $product */
                         $product = $item['product'];
                         $qty = $item['qty'];
 
-                        $detail = new SaleDetail([
-                            'sale_id' => $sale->id,
+                        $pendingSaleDetails[] = [
+                            'invoice_number' => $invoiceNumber,
+                            'store_id' => $store->id,
                             'product_id' => $product->id,
                             'quantity' => $qty,
                             'unit_price' => $item['unit_price'],
                             'unit_cost' => $item['unit_cost'],
                             'subtotal' => $item['subtotal'],
-                        ]);
-                        $detail->store_id = $store->id;
-                        $detail->created_at = $soldAt;
-                        $detail->updated_at = $soldAt;
-                        $detail->save();
+                            'created_at' => $ts,
+                            'updated_at' => $ts,
+                        ];
 
                         $before = $runningStock[$product->code];
                         $after = $before - $qty;
                         $runningStock[$product->code] = $after;
 
-                        $movement = new StockMovement([
+                        $pendingSaleMovements[] = [
+                            'invoice_number' => $invoiceNumber,
+                            'store_id' => $store->id,
                             'product_id' => $product->id,
                             'user_id' => $cashier->id,
-                            'type' => StockMovementType::Sale,
+                            'type' => StockMovementType::Sale->value,
                             'quantity_change' => -$qty,
                             'stock_before' => $before,
                             'stock_after' => $after,
                             'reference_type' => Sale::class,
-                            'reference_id' => $sale->id,
                             'notes' => "Penjualan {$invoiceNumber}",
-                        ]);
-                        $movement->store_id = $store->id;
-                        $movement->created_at = $soldAt;
-                        $movement->updated_at = $soldAt;
-                        $movement->save();
+                            'created_at' => $ts,
+                            'updated_at' => $ts,
+                        ];
                     }
 
                     $totalSalesCreated++;
                     $totalRevenue += $totalAmount;
                 }
+            }
+
+            // Bulk insert semua baris agar cepat di database lokal maupun cloud (Supabase)
+            foreach (array_chunk($pendingStockInDetails, 250) as $chunk) {
+                DB::table('stock_in_details')->insert($chunk);
+            }
+            foreach (array_chunk($pendingStockInMovements, 250) as $chunk) {
+                DB::table('stock_movements')->insert($chunk);
+            }
+            foreach (array_chunk($pendingSales, 200) as $chunk) {
+                DB::table('sales')->insert($chunk);
+            }
+
+            $saleIdsByInvoice = DB::table('sales')
+                ->where('store_id', $store->id)
+                ->where('notes', self::DEMO_NOTE)
+                ->pluck('id', 'invoice_number');
+
+            $resolvedDetails = [];
+            foreach ($pendingSaleDetails as $row) {
+                $inv = $row['invoice_number'];
+                unset($row['invoice_number']);
+                $row['sale_id'] = $saleIdsByInvoice[$inv];
+                $resolvedDetails[] = $row;
+            }
+            foreach (array_chunk($resolvedDetails, 250) as $chunk) {
+                DB::table('sale_details')->insert($chunk);
+            }
+
+            $resolvedMovements = [];
+            foreach ($pendingSaleMovements as $row) {
+                $inv = $row['invoice_number'];
+                unset($row['invoice_number']);
+                $row['reference_id'] = $saleIdsByInvoice[$inv];
+                $resolvedMovements[] = $row;
+            }
+            foreach (array_chunk($resolvedMovements, 250) as $chunk) {
+                DB::table('stock_movements')->insert($chunk);
             }
 
             // 3. Sinkronkan stok akhir semua barang ke tabel products

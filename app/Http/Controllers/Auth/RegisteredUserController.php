@@ -5,44 +5,112 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterStoreOwnerRequest;
+use App\Http\Requests\Auth\VerifyRegistrationOtpRequest;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\RegistrationOtpService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class RegisteredUserController extends Controller
 {
-    public function create(): Response
+    private const string OTP_SESSION_KEY = 'registration_otp';
+
+    public function create(Request $request): Response
     {
-        return Inertia::render('Auth/Register');
+        /** @var array{email?: string, store_name?: string, expires_at?: int, cooldown_until?: int}|null $otpSession */
+        $otpSession = $request->session()->get(self::OTP_SESSION_KEY);
+
+        if (is_array($otpSession) && ($otpSession['expires_at'] ?? 0) < now()->timestamp) {
+            $request->session()->forget(self::OTP_SESSION_KEY);
+            $otpSession = null;
+        }
+
+        return Inertia::render('Auth/Register', [
+            'otpSession' => $otpSession,
+            'mailIsLog' => app()->environment('local') && config('mail.default') === 'log',
+        ]);
     }
 
-    public function store(RegisterStoreOwnerRequest $request): RedirectResponse
+    public function sendOtp(RegisterStoreOwnerRequest $request, RegistrationOtpService $otpService): RedirectResponse
+    {
+        $sessionData = $otpService->send($request->validated());
+
+        $request->session()->put(self::OTP_SESSION_KEY, $sessionData);
+
+        return back()->with('success', "Kode verifikasi 6 digit telah dikirim ke {$sessionData['email']}.");
+    }
+
+    public function resendOtp(Request $request, RegistrationOtpService $otpService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        $sessionData = $otpService->resend($validated['email']);
+
+        $request->session()->put(self::OTP_SESSION_KEY, $sessionData);
+
+        return back()->with('success', "Kode verifikasi baru telah dikirim ke {$sessionData['email']}.");
+    }
+
+    public function resetOtp(Request $request): RedirectResponse
+    {
+        $request->session()->forget(self::OTP_SESSION_KEY);
+
+        return back();
+    }
+
+    public function store(VerifyRegistrationOtpRequest $request, RegistrationOtpService $otpService): RedirectResponse
     {
         $data = $request->validated();
+        $payload = $otpService->verifyAndConsume($data['email'], $data['otp_code']);
 
-        // Toko dan akun admin dibuat atomik: gagal salah satu, batal semuanya.
-        $user = DB::transaction(function () use ($data) {
-            $store = Store::create(['name' => $data['store_name']]);
+        // Toko dan akun pemilik dibuat atomik hanya setelah OTP email terverifikasi.
+        $user = DB::transaction(function () use ($payload): User {
+            if (User::where('email', $payload['email'])->exists()) {
+                throw ValidationException::withMessages([
+                    'email' => 'Email sudah terdaftar. Silakan masuk menggunakan akun Anda.',
+                ]);
+            }
 
-            return User::create([
+            $store = Store::create([
+                'name' => $payload['store_name'],
+                'phone' => $payload['phone'],
+                'address' => $payload['address'],
+            ]);
+
+            $user = User::create([
                 'store_id' => $store->id,
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'password' => Hash::make($data['password']),
+                'name' => $payload['name'],
+                'email' => $payload['email'],
+                'password' => $payload['password_hash'],
                 'role' => Role::Admin,
             ]);
+
+            $user->email_verified_at = now();
+            $user->save();
+
+            return $user;
         });
+
+        $request->session()->forget(self::OTP_SESSION_KEY);
 
         event(new Registered($user));
 
         Auth::login($user);
+        $request->session()->regenerate();
 
-        return redirect(route('dashboard', absolute: false));
+        return redirect(route('dashboard', absolute: false))
+            ->with('success', 'Pendaftaran berhasil! Toko Anda siap digunakan.');
     }
 }

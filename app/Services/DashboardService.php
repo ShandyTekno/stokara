@@ -7,6 +7,7 @@ use App\Models\Sale;
 use App\Models\SaleDetail;
 use App\Models\StockMovement;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class DashboardService
 {
@@ -65,13 +66,21 @@ class DashboardService
             ->all();
     }
 
+    private function dateExpr(string $column): string
+    {
+        return DB::getDriverName() === 'pgsql'
+            ? "CAST({$column} AS DATE)"
+            : "DATE({$column})";
+    }
+
     private function salesChart(): array
     {
         $days = $this->lastDays();
+        $dayExpr = $this->dateExpr('sold_at');
 
         $totals = Sale::where('sold_at', '>=', $days[0]->copy()->startOfDay())
-            ->selectRaw('DATE(sold_at) as day, SUM(total_amount) as total')
-            ->groupBy('day')
+            ->selectRaw("{$dayExpr} as day, SUM(total_amount) as total")
+            ->groupByRaw($dayExpr)
             ->pluck('total', 'day');
 
         return [
@@ -83,12 +92,13 @@ class DashboardService
     private function movementChart(): array
     {
         $days = $this->lastDays();
+        $dayExpr = $this->dateExpr('created_at');
 
         $rows = StockMovement::where('created_at', '>=', $days[0]->copy()->startOfDay())
-            ->selectRaw("DATE(created_at) as day,
+            ->selectRaw("{$dayExpr} as day,
                 SUM(CASE WHEN quantity_change > 0 AND type <> 'initial_stock' THEN quantity_change ELSE 0 END) as masuk,
                 SUM(CASE WHEN quantity_change < 0 THEN -quantity_change ELSE 0 END) as keluar")
-            ->groupBy('day')
+            ->groupByRaw($dayExpr)
             ->get()
             ->keyBy('day');
 
