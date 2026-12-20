@@ -85,6 +85,9 @@ class SettingController extends Controller
                 'scanner_beep' => $request->has('scanner_beep')
                     ? $request->boolean('scanner_beep')
                     : (bool) $currentSettings['scanner_beep'],
+                'allow_cashier_discount' => $request->has('allow_cashier_discount')
+                    ? $request->boolean('allow_cashier_discount')
+                    : (bool) ($currentSettings['allow_cashier_discount'] ?? false),
             ],
         ]);
 

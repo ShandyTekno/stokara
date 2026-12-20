@@ -38,6 +38,7 @@ class SettingUpdateRequest extends FormRequest
             'printer_auto_print' => ['nullable', 'boolean'],
             'scanner_mode' => ['nullable', 'string', Rule::in(array_keys(Store::SCANNER_MODES))],
             'scanner_beep' => ['nullable', 'boolean'],
+            'allow_cashier_discount' => ['nullable', 'boolean'],
         ];
     }
 

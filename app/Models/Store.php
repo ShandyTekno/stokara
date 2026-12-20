@@ -104,6 +104,7 @@ class Store extends Model
         'printer_auto_print' => false,
         'scanner_mode' => 'hid',
         'scanner_beep' => true,
+        'allow_cashier_discount' => false,
     ];
 
     protected $fillable = [

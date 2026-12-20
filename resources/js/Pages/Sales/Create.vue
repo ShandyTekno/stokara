@@ -15,6 +15,10 @@ const props = defineProps({
 
 const page = usePage();
 const site = computed(() => page.props.site ?? {});
+const canGiveDiscount = computed(() => {
+    const isAdmin = page.props.auth?.user?.role === 'admin';
+    return isAdmin || Boolean(site.value.settings?.allow_cashier_discount);
+});
 const scannerMode = computed(() => site.value.settings?.scanner_mode ?? 'hid');
 const scannerBeep = computed(() => site.value.settings?.scanner_beep ?? true);
 let stopBarcodeListener = null;
@@ -486,7 +490,7 @@ function submit() {
                         </button>
                     </div>
 
-                    <div class="flex items-center justify-between gap-3">
+                    <div v-if="canGiveDiscount" class="flex items-center justify-between gap-3">
                         <label for="discount_amount" class="text-[12px] font-medium text-[var(--ink-2)]">Diskon (Rp)</label>
                         <input
                             id="discount_amount"
@@ -498,6 +502,10 @@ function submit() {
                             placeholder="0"
                             class="field-input num h-8 w-32 text-xs"
                         />
+                    </div>
+                    <div v-else class="flex items-center justify-between text-[11px] text-[var(--ink-3)]">
+                        <span>Diskon (Rp)</span>
+                        <span>Dikunci oleh Pemilik</span>
                     </div>
 
                     <div v-if="discount > 0" class="flex items-baseline justify-between text-[12px] text-[var(--ink-2)]">

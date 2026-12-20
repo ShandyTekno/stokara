@@ -52,6 +52,7 @@ const form = useForm({
     printer_auto_print: Boolean(props.store.settings?.printer_auto_print ?? false),
     scanner_mode: props.store.settings?.scanner_mode ?? 'hid',
     scanner_beep: props.store.settings?.scanner_beep ?? true,
+    allow_cashier_discount: Boolean(props.store.settings?.allow_cashier_discount ?? false),
 });
 
 const showQrisHelp = ref(false);
@@ -1110,6 +1111,18 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
                                         <span>
                                             <strong class="block text-sm text-slate-900">Otomatis cetak struk setelah bayar</strong>
                                             Begitu transaksi selesai di Kasir, halaman struk langsung memicu pencetakan otomatis.
+                                        </span>
+                                    </label>
+
+                                    <label class="flex cursor-pointer items-start gap-2.5 border-t border-slate-200 pt-3 text-xs text-slate-700">
+                                        <input
+                                            v-model="form.allow_cashier_discount"
+                                            type="checkbox"
+                                            class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                                        />
+                                        <span>
+                                            <strong class="block text-sm text-slate-900">Izinkan karyawan/kasir memberi diskon</strong>
+                                            Jika dimatikan, hanya Pemilik Toko (Admin) yang dapat mengisi kolom Diskon (Rp) di Kasir.
                                         </span>
                                     </label>
 

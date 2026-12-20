@@ -142,8 +142,16 @@ const field =
                             <td class="px-5 py-3.5 text-xs text-slate-500 font-medium whitespace-nowrap">{{ s.sold_at }}</td>
                             <td class="px-5 py-3.5 text-right font-medium text-slate-700">{{ formatNumber(s.items) }} item</td>
                             <td class="px-5 py-3.5 text-right font-medium text-slate-700">{{ formatNumber(s.total_units) }} pcs</td>
-                            <td class="px-5 py-3.5 text-right font-bold" :class="s.status === 'voided' ? 'text-slate-400 line-through' : 'text-slate-900'">
-                                {{ formatRupiah(s.total_amount) }}
+                            <td class="px-5 py-3.5 text-right">
+                                <p class="font-bold" :class="s.status === 'voided' ? 'text-slate-400 line-through' : 'text-slate-900'">
+                                    {{ formatRupiah(s.total_amount) }}
+                                </p>
+                                <span
+                                    v-if="s.discount_amount > 0"
+                                    class="mt-0.5 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
+                                >
+                                    Diskon -{{ formatRupiah(s.discount_amount) }}
+                                </span>
                             </td>
                             <td class="px-5 py-3.5">
                                 <span

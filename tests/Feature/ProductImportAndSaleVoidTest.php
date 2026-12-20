@@ -67,7 +67,7 @@ class ProductImportAndSaleVoidTest extends TestCase
         ]);
     }
 
-    public function test_sale_supports_discount_amount(): void
+    public function test_sale_discount_is_locked_for_karyawan_unless_enabled_by_owner(): void
     {
         $product = Product::factory()->create([
             'store_id' => $this->store->id,
@@ -76,7 +76,18 @@ class ProductImportAndSaleVoidTest extends TestCase
             'selling_price' => 15000,
         ]);
 
+        // Default: karyawan tidak boleh memberi diskon tanpa izin pemilik
         $this->actingAs($this->karyawan)->post(route('sales.store'), [
+            'payment_method' => PaymentMethod::Tunai->value,
+            'amount_paid' => 50000,
+            'discount_amount' => 5000,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 2],
+            ],
+        ])->assertSessionHasErrors('discount_amount');
+
+        // Admin selalu bisa memberi diskon
+        $this->actingAs($this->admin)->post(route('sales.store'), [
             'payment_method' => PaymentMethod::Tunai->value,
             'amount_paid' => 50000,
             'discount_amount' => 5000,
@@ -90,6 +101,18 @@ class ProductImportAndSaleVoidTest extends TestCase
         $this->assertEquals(25000.0, (float) $sale->total_amount);
         $this->assertEquals(5000.0, (float) $sale->discount_amount);
         $this->assertEquals(25000.0, (float) $sale->change_amount);
+
+        // Jika pemilik mengizinkan diskon kasir, karyawan bisa memberi diskon
+        $this->store->update(['settings' => ['allow_cashier_discount' => true]]);
+
+        $this->actingAs($this->karyawan)->post(route('sales.store'), [
+            'payment_method' => PaymentMethod::Tunai->value,
+            'amount_paid' => 30000,
+            'discount_amount' => 2000,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 2],
+            ],
+        ])->assertRedirect();
     }
 
     public function test_karyawan_cannot_void_sale_without_admin_approval(): void

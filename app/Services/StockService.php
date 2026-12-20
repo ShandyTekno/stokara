@@ -245,6 +245,15 @@ class StockService
                 $grossTotal = $total;
                 $discount = round(max(0, (float) ($data['discount_amount'] ?? 0)), 2);
 
+                if ($discount > 0 && ! $user->isAdmin()) {
+                    $settings = $user->store?->resolvedSettings() ?? Store::DEFAULT_SETTINGS;
+                    if (! ($settings['allow_cashier_discount'] ?? false)) {
+                        throw ValidationException::withMessages([
+                            'discount_amount' => 'Diskon kasir dikunci oleh pemilik toko.',
+                        ]);
+                    }
+                }
+
                 if ($discount > $grossTotal) {
                     throw ValidationException::withMessages([
                         'discount_amount' => 'Diskon tidak boleh melebihi total belanja.',
