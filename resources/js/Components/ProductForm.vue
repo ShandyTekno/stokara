@@ -16,6 +16,8 @@ const props = defineProps({
 defineEmits(['submit']);
 
 const preview = ref(props.currentPhotoUrl);
+const photoMode = ref('upload');
+const urlPreviewError = ref(false);
 const isManualCode = ref(props.mode === 'edit' && Boolean(props.form.code));
 const isGenerating = ref(false);
 let codeTimer = null;
@@ -66,12 +68,39 @@ function resetToAutoCode() {
     fetchGeneratedCode(props.form.name);
 }
 
+function switchPhotoMode(mode) {
+    photoMode.value = mode;
+    urlPreviewError.value = false;
+
+    if (mode === 'upload') {
+        props.form.photo_url = '';
+        preview.value = props.form.photo ? URL.createObjectURL(props.form.photo) : props.currentPhotoUrl;
+    } else {
+        props.form.photo = null;
+        preview.value = props.form.photo_url?.trim() || props.currentPhotoUrl;
+    }
+}
+
 function onPhoto(e) {
     const file = e.target.files[0] ?? null;
     props.form.photo = file;
+    props.form.photo_url = '';
+    urlPreviewError.value = false;
     if (file) {
         preview.value = URL.createObjectURL(file);
         props.form.remove_photo = false;
+    }
+}
+
+function onPhotoUrlInput() {
+    const val = (props.form.photo_url || '').trim();
+    urlPreviewError.value = false;
+    props.form.photo = null;
+    if (val) {
+        props.form.remove_photo = false;
+        preview.value = val;
+    } else {
+        preview.value = props.currentPhotoUrl;
     }
 }
 
@@ -222,30 +251,87 @@ const label = 'field-label';
             </div>
         </div>
 
-        <!-- Foto Barang -->
-        <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
-            <h3 class="font-bold text-slate-900 mb-1">Foto Barang</h3>
-            <p class="text-xs text-slate-500 mb-4">Opsional. Membantu kasir mengenali produk secara visual.</p>
-            <div class="flex items-center gap-4">
-                <img v-if="preview && !form.remove_photo" :src="preview" alt="Pratinjau foto" class="h-20 w-20 rounded-2xl border border-slate-200 object-cover shadow-xs" />
-                <div v-else class="flex h-20 w-20 items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 text-xs text-slate-400">
-                    Tanpa foto
-                </div>
+        <!-- Foto Barang (Upload File atau URL Gambar) -->
+        <div class="surface-card p-5">
+            <div class="flex flex-col gap-3 border-b border-[var(--border)] pb-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        class="block text-sm text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100 file:transition-colors"
-                        @change="onPhoto"
-                    />
-                    <p class="mt-1 text-xs text-slate-400">Format: JPG, PNG, atau WEBP. Maksimal 2 MB.</p>
-                    <label v-if="mode === 'edit' && currentPhotoUrl && !form.photo" class="mt-2 flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
-                        <input v-model="form.remove_photo" type="checkbox" class="rounded border-slate-300 text-blue-700 focus:ring-blue-600" />
-                        <span>Hapus foto saat ini</span>
-                    </label>
+                    <h3 class="text-[15px] font-semibold text-[var(--ink)]">Foto Barang</h3>
+                    <p class="text-xs text-[var(--ink-2)]">
+                        Opsional. Pilih unggah file dari perangkat atau tempel langsung URL gambar agar lebih praktis.
+                    </p>
+                </div>
+                <div class="inline-flex rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-xs font-medium">
+                    <button
+                        type="button"
+                        class="rounded-[5px] px-3 py-1.5 transition-colors"
+                        :class="photoMode === 'upload' ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'"
+                        @click="switchPhotoMode('upload')"
+                    >
+                        Upload File
+                    </button>
+                    <button
+                        type="button"
+                        class="rounded-[5px] px-3 py-1.5 transition-colors"
+                        :class="photoMode === 'url' ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'"
+                        @click="switchPhotoMode('url')"
+                    >
+                        Tempel URL Gambar
+                    </button>
                 </div>
             </div>
-            <InputError class="mt-2" :message="form.errors.photo" />
+
+            <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start">
+                <div class="shrink-0">
+                    <img
+                        v-if="preview && !form.remove_photo && !urlPreviewError"
+                        :src="preview"
+                        alt="Pratinjau foto"
+                        class="h-20 w-20 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] object-cover"
+                        @error="urlPreviewError = true"
+                    />
+                    <div
+                        v-else
+                        class="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-2)] px-2 text-center text-[11px] text-[var(--ink-3)]"
+                    >
+                        {{ urlPreviewError ? 'URL gagal dimuat' : 'Tanpa foto' }}
+                    </div>
+                </div>
+
+                <div class="min-w-0 flex-1 space-y-2">
+                    <template v-if="photoMode === 'upload'">
+                        <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            class="block w-full text-sm text-[var(--ink-2)] file:mr-3 file:rounded-[var(--radius-control)] file:border-0 file:bg-[var(--accent-soft)] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[var(--accent)] hover:file:opacity-90"
+                            @change="onPhoto"
+                        />
+                        <p class="text-xs text-[var(--ink-3)]">Format: JPG, PNG, atau WEBP. Maksimal 2 MB.</p>
+                    </template>
+
+                    <template v-else>
+                        <input
+                            v-model="form.photo_url"
+                            type="url"
+                            placeholder="https://contoh.com/gambar-produk.jpg"
+                            :class="input"
+                            @input="onPhotoUrlInput"
+                        />
+                        <p class="text-xs text-[var(--ink-3)]">
+                            Tempel link gambar langsung (<code>https://...</code>). Tersimpan di database toko Anda dan tidak hilang saat server diperbarui.
+                        </p>
+                    </template>
+
+                    <label
+                        v-if="mode === 'edit' && currentPhotoUrl && !form.photo && !form.photo_url"
+                        class="flex cursor-pointer items-center gap-2 pt-1 text-sm text-[var(--ink-2)]"
+                    >
+                        <input v-model="form.remove_photo" type="checkbox" class="rounded border-[var(--border-strong)] text-[var(--accent)] focus:ring-[var(--accent)]" />
+                        <span>Hapus foto saat ini</span>
+                    </label>
+
+                    <InputError class="mt-1" :message="form.errors.photo || form.errors.photo_url" />
+                </div>
+            </div>
         </div>
 
         <!-- Tombol Aksi -->

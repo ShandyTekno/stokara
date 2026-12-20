@@ -15,16 +15,18 @@ class ProductService
     public function create(array $data, ?UploadedFile $photo, User $user): Product
     {
         $stock = (int) ($data['initial_stock'] ?? 0);
-        unset($data['initial_stock'], $data['photo'], $data['remove_photo']);
+        $photoUrl = isset($data['photo_url']) ? trim((string) $data['photo_url']) : '';
+        unset($data['initial_stock'], $data['photo'], $data['photo_url'], $data['remove_photo']);
         $data = $this->normalizePackaging($data);
 
         $path = $photo?->store('products', 'public');
+        $storedPhoto = $path ?: ($photoUrl !== '' ? $photoUrl : null);
 
         try {
-            return DB::transaction(function () use ($data, $stock, $path, $user) {
+            return DB::transaction(function () use ($data, $stock, $storedPhoto, $user) {
                 $product = $user->store->products()->make($data);
                 $product->stock = $stock; // stock tidak mass-assignable
-                $product->photo = $path;
+                $product->photo = $storedPhoto;
                 $product->save();
 
                 if ($stock > 0) {
@@ -51,27 +53,38 @@ class ProductService
 
     public function update(Product $product, array $data, ?UploadedFile $photo, bool $removePhoto): Product
     {
-        unset($data['photo'], $data['remove_photo']);
+        $photoUrl = isset($data['photo_url']) ? trim((string) $data['photo_url']) : '';
+        unset($data['photo'], $data['photo_url'], $data['remove_photo']);
         $data = $this->normalizePackaging($data);
 
         $oldPhoto = $product->photo;
         $newPhoto = $photo?->store('products', 'public');
+        $nextPhoto = $newPhoto ?: ($photoUrl !== '' ? $photoUrl : null);
 
         $product->fill($data);
 
-        if ($newPhoto) {
-            $product->photo = $newPhoto;
+        if ($nextPhoto !== null) {
+            $product->photo = $nextPhoto;
         } elseif ($removePhoto) {
             $product->photo = null;
         }
 
         $product->save();
 
-        if ($oldPhoto && ($newPhoto || $removePhoto)) {
+        if ($oldPhoto && ! $this->isExternalUrl($oldPhoto) && ($nextPhoto !== null || $removePhoto)) {
             Storage::disk('public')->delete($oldPhoto);
         }
 
         return $product;
+    }
+
+    private function isExternalUrl(?string $path): bool
+    {
+        if (! $path) {
+            return false;
+        }
+
+        return str_starts_with($path, 'http://') || str_starts_with($path, 'https://');
     }
 
     public function generatePrefix(string $name): string

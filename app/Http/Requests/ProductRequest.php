@@ -46,6 +46,7 @@ class ProductRequest extends FormRequest
             'units_per_pack' => ['required', 'integer', 'min:1', 'max:100000'],
             'min_stock' => ['required', 'integer', 'min:0', 'max:1000000000'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'photo_url' => ['nullable', 'string', 'max:1000', 'url:http,https'],
             'remove_photo' => ['sometimes', 'boolean'],
         ];
 
@@ -72,6 +73,7 @@ class ProductRequest extends FormRequest
             'min_stock' => 'stok minimum',
             'initial_stock' => 'stok awal',
             'photo' => 'foto',
+            'photo_url' => 'URL gambar',
         ];
     }
 
@@ -89,6 +91,7 @@ class ProductRequest extends FormRequest
             'photo.image' => 'Foto harus berupa gambar.',
             'photo.mimes' => 'Foto harus berformat JPG, PNG, atau WEBP.',
             'photo.max' => 'Ukuran foto maksimal 2 MB.',
+            'photo_url.url' => 'URL gambar harus diawali http:// atau https:// yang valid.',
         ];
     }
 }

@@ -18,6 +18,7 @@ const form = useForm({
     units_per_pack: props.product.units_per_pack,
     min_stock: props.product.min_stock,
     photo: null,
+    photo_url: '',
     remove_photo: false,
 });
 

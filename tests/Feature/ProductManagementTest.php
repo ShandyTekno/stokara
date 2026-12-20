@@ -237,6 +237,33 @@ class ProductManagementTest extends TestCase
         Storage::disk('public')->assertMissing($currentPath);
     }
 
+    public function test_product_can_use_external_photo_url_and_rejects_invalid_scheme(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->post(route('products.store'), $this->payload([
+            'photo_url' => 'javascript:alert(1)',
+        ]))->assertSessionHasErrors('photo_url');
+
+        $externalUrl = 'https://images.example.com/produk/beras-5kg.jpg';
+        $this->post(route('products.store'), $this->payload([
+            'photo_url' => $externalUrl,
+        ]))->assertSessionHasNoErrors();
+
+        $product = Product::where('code', 'BRG-100')->firstOrFail();
+        $this->assertSame($externalUrl, $product->photo);
+        $this->assertSame($externalUrl, $product->photo_url);
+
+        $updatedUrl = 'https://cdn.example.com/beras-baru.webp';
+        $this->put(route('products.update', $product), $this->payload([
+            'photo_url' => $updatedUrl,
+        ]))->assertSessionHasNoErrors();
+
+        $product->refresh();
+        $this->assertSame($updatedUrl, $product->photo);
+        $this->assertSame($updatedUrl, $product->photo_url);
+    }
+
     public function test_delete_is_soft_delete(): void
     {
         $product = Product::factory()->create(['store_id' => $this->store->id]);

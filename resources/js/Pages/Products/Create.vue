@@ -18,6 +18,7 @@ const form = useForm({
     min_stock: 0,
     initial_stock: 0,
     photo: null,
+    photo_url: '',
 });
 
 const submit = () => form.post(route('products.store'), { forceFormData: true });
