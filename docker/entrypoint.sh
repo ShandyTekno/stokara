@@ -32,4 +32,9 @@ if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
     php artisan migrate --force
 fi
 
+# Optionally seed presentation demo data once if empty
+if [ "${SEED_DEMO:-false}" = "true" ]; then
+    php artisan stokara:seed-demo-if-empty
+fi
+
 exec apache2-foreground
