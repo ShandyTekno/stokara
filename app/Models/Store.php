@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class Store extends Model
 {
@@ -14,6 +15,27 @@ class Store extends Model
     public const string LAST_STORE_COOKIE = 'stokara_last_store_id';
 
     public const int LAST_STORE_COOKIE_MINUTES = 60 * 24 * 180;
+
+    protected static function booted(): void
+    {
+        static::saved(function (Store $store): void {
+            Cache::forget(self::profileCacheKey($store->id));
+        });
+
+        static::deleted(function (Store $store): void {
+            Cache::forget(self::profileCacheKey($store->id));
+        });
+    }
+
+    public static function profileCacheKey(int $storeId): string
+    {
+        return "store_profile:{$storeId}";
+    }
+
+    public static function stockAlertsCacheKey(int $storeId): string
+    {
+        return "store_stock_alerts:{$storeId}";
+    }
 
     public const array THEME_COLORS = [
         'blue' => 'Biru Samudra',

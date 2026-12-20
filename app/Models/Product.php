@@ -11,11 +11,25 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
 {
     use HasFactory, SoftDeletes, BelongsToStore;
+
+    protected static function booted(): void
+    {
+        $invalidate = static function (Product $product): void {
+            if ($product->store_id) {
+                Cache::forget(Store::stockAlertsCacheKey((int) $product->store_id));
+            }
+        };
+
+        static::saved($invalidate);
+        static::deleted($invalidate);
+        static::restored($invalidate);
+    }
 
     // `stock` dan `store_id` sengaja tidak di sini:
     // stok hanya berubah lewat service transaksi, toko diisi otomatis.

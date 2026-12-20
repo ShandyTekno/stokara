@@ -201,6 +201,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
                             v-for="item in group.items"
                             :key="item.route"
                             :href="route(item.route)"
+                            prefetch
                             :class="[
                                 'flex min-h-[36px] items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-[14px] transition-colors duration-150',
                                 item.primary && !item.active
