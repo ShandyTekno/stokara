@@ -2,6 +2,7 @@
 
 namespace App\Services\Ai;
 
+use App\Enums\StockMovementType;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -100,6 +101,7 @@ class AiContextBuilder
             'barang_masuk_30_hari' => $this->stockInTotals($storeId, $windowStart, $today),
             'barang_keluar_30_hari' => $this->stockOutTotals($storeId, $windowStart, $today),
             'peringatan_kadaluwarsa' => $this->expiryAlerts($storeId, $today),
+            'riwayat_opname_selisih' => $this->opnameDiscrepancies($storeId, $today),
             'aturan_saran_pembelian' => 'saran_pembelian = rata-rata terjual per hari × '.self::COVER_DAYS
                 .' hari (dibulatkan ke atas) + stok minimum − stok saat ini, minimal 0. Perhitungan rata-rata sederhana, bukan prediksi machine learning. Bernilai null bila data penjualan belum ada.',
         ];
@@ -215,15 +217,39 @@ class AiContextBuilder
             ->get()
             ->keyBy('day');
 
+        $topByDay = DB::table('sale_details as d')
+            ->join('sales as s', 's.id', '=', 'd.sale_id')
+            ->join('products as p', 'p.id', '=', 'd.product_id')
+            ->where('d.store_id', $storeId)
+            ->where('s.store_id', $storeId)
+            ->whereDate('s.sold_at', '>=', $from->toDateString())
+            ->whereDate('s.sold_at', '<=', $today->toDateString())
+            ->groupBy('day', 'p.id', 'p.name', 'p.unit')
+            ->selectRaw('DATE(s.sold_at) as day, p.name, p.unit, SUM(d.quantity) as qty, SUM(d.subtotal) as revenue')
+            ->orderByDesc('qty')
+            ->get()
+            ->groupBy('day');
+
         $series = [];
         for ($i = 13; $i >= 0; $i--) {
             $date = $today->copy()->subDays($i)->toDateString();
             $row = $rows[$date] ?? null;
+            $topItems = ($topByDay[$date] ?? collect())
+                ->take(5)
+                ->map(fn ($item) => [
+                    'nama' => $this->clean($item->name),
+                    'terjual' => (int) $item->qty,
+                    'satuan' => $this->clean($item->unit, 20),
+                    'pendapatan' => round((float) $item->revenue, 2),
+                ])
+                ->values()
+                ->all();
 
             $series[] = [
                 'tanggal' => $date,
                 'transaksi' => (int) ($row->trx ?? 0),
                 'pendapatan' => round((float) ($row->revenue ?? 0), 2),
+                'produk_terlaris' => $topItems,
             ];
         }
 
@@ -388,6 +414,98 @@ class AiContextBuilder
             'dalam_30_hari_total' => count($batches),
             'daftar_batch' => $batches,
         ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function opnameDiscrepancies(int $storeId, Carbon $today): array
+    {
+        $adjustments = DB::table('stock_movements as m')
+            ->join('products as p', 'p.id', '=', 'm.product_id')
+            ->leftJoin('users as u', 'u.id', '=', 'm.user_id')
+            ->where('m.store_id', $storeId)
+            ->where('p.store_id', $storeId)
+            ->where('m.type', StockMovementType::Adjustment->value)
+            ->where('m.quantity_change', '!=', 0)
+            ->orderByDesc('m.created_at')
+            ->orderByDesc('m.id')
+            ->limit(15)
+            ->get([
+                'm.product_id',
+                'p.code',
+                'p.name',
+                'p.unit',
+                'm.stock_before',
+                'm.stock_after',
+                'm.quantity_change',
+                'm.notes',
+                'm.created_at',
+                'u.name as user_name',
+            ]);
+
+        if ($adjustments->isEmpty()) {
+            return [];
+        }
+
+        $productIds = $adjustments->pluck('product_id')->unique()->values()->all();
+        $from = $today->copy()->subDays(13)->toDateString();
+        $to = $today->toDateString();
+
+        $salesByProduct = DB::table('sale_details as d')
+            ->join('sales as s', 's.id', '=', 'd.sale_id')
+            ->where('d.store_id', $storeId)
+            ->where('s.store_id', $storeId)
+            ->whereIn('d.product_id', $productIds)
+            ->whereDate('s.sold_at', '>=', $from)
+            ->whereDate('s.sold_at', '<=', $to)
+            ->groupBy('d.product_id', 'day')
+            ->selectRaw('d.product_id, DATE(s.sold_at) as day, SUM(d.quantity) as qty')
+            ->orderByDesc('day')
+            ->get()
+            ->groupBy('product_id');
+
+        $movementsByProduct = DB::table('stock_movements')
+            ->where('store_id', $storeId)
+            ->whereIn('product_id', $productIds)
+            ->whereIn('type', [StockMovementType::StockIn->value, StockMovementType::StockOut->value])
+            ->whereDate('created_at', '>=', $from)
+            ->whereDate('created_at', '<=', $to)
+            ->groupBy('product_id', 'type')
+            ->selectRaw('product_id, type, SUM(ABS(quantity_change)) as total_qty')
+            ->get()
+            ->groupBy('product_id');
+
+        return $adjustments->map(function ($row) use ($salesByProduct, $movementsByProduct): array {
+            $change = (int) $row->quantity_change;
+            $soldDates = ($salesByProduct[$row->product_id] ?? collect())
+                ->map(fn ($s) => [
+                    'tanggal' => $s->day,
+                    'jumlah' => (int) $s->qty,
+                ])
+                ->values()
+                ->all();
+
+            $moves = $movementsByProduct[$row->product_id] ?? collect();
+            $inQty = (int) ($moves->firstWhere('type', StockMovementType::StockIn->value)->total_qty ?? 0);
+            $outQty = (int) ($moves->firstWhere('type', StockMovementType::StockOut->value)->total_qty ?? 0);
+
+            return [
+                'tanggal_opname' => Carbon::parse($row->created_at)->format('d/m/Y H:i'),
+                'kode' => $this->clean($row->code, 40),
+                'nama' => $this->clean($row->name),
+                'satuan' => $this->clean($row->unit, 20),
+                'stok_sistem' => (int) $row->stock_before,
+                'stok_fisik' => (int) $row->stock_after,
+                'selisih' => $change,
+                'petugas' => $this->clean($row->user_name ?: '-', 60),
+                'catatan' => $this->clean($row->notes ?: '-', 100),
+                'terjual_14_hari_per_tanggal' => $soldDates,
+                'total_masuk_14_hari' => $inQty,
+                'total_keluar_non_penjualan_14_hari' => $outQty,
+                'indikasi' => $change < 0
+                    ? 'Stok fisik lebih sedikit dari sistem (selisih minus). Jika tidak sebanding dengan penjualan/barang keluar, patut dicurigai barang hilang, berpotensi dicuri, rusak belum dicatat, atau salah input.'
+                    : 'Stok fisik lebih banyak dari sistem (selisih plus). Kemungkinan ada barang masuk/retur belum tercatat atau salah hitung.',
+            ];
+        })->all();
     }
 
     /** @return array<int, string> */

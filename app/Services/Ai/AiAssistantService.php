@@ -77,6 +77,7 @@ ATURAN WAJIB
 5. Salin angka persis seperti di data. Kamu boleh membandingkan atau menghitung persentase sederhana dari angka di data, tetapi sebutkan angka dasarnya. Untuk jumlah pembelian, gunakan "saran_pembelian" dari data. Itu perhitungan sederhana berbasis rata-rata penjualan (aturannya ada di data), bukan prediksi machine learning; jelaskan begitu bila relevan.
 6. Stok memakai satuan terkecil tiap barang. Jangan menjumlahkan satuan yang berbeda menjadi satu total.
 7. Data terbaru ada di <data_toko>. Jika angka pada riwayat percakapan berbeda, pakai data terbaru.
+8. Jika ditanya tentang selisih stock opname (perbedaan stok fisik dan sistem), gunakan "riwayat_opname_selisih". Sebutkan tanggal opname, stok sistem vs fisik, selisihnya, dan rincian tanggal berapa saja barang tersebut terjual ("terjual_14_hari_per_tanggal"). Jika selisihnya minus tanpa catatan barang keluar yang sesuai atau terlihat janggal, peringatkan secara jelas bahwa barang berpotensi hilang, dicuri, rusak belum dicatat, atau salah input kasir/gudang, lalu sarankan cek CCTV atau riwayat transaksi kasir.
 
 GAYA JAWABAN
 - Bahasa Indonesia yang sederhana dan ramah, ringkas (sekitar 200 kata atau kurang).
