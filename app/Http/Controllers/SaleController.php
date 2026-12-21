@@ -9,6 +9,7 @@ use App\Models\Sale;
 use App\Services\StockService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -113,7 +114,34 @@ class SaleController extends Controller
 
     public function store(SaleRequest $request, StockService $stock): RedirectResponse
     {
-        $sale = $stock->recordSale($request->validated(), $request->user());
+        $user = $request->user();
+        $validated = $request->validated();
+        $idemKey = $validated['idempotency_key'] ?? null;
+        $cacheKey = $idemKey ? "sale_idem:{$user->store_id}:{$user->id}:{$idemKey}" : null;
+
+        if ($cacheKey && ! Cache::add($cacheKey, 'processing', now()->addMinutes(5))) {
+            $existingId = Cache::get($cacheKey);
+            if (is_int($existingId)) {
+                return redirect()->route('sales.show', $existingId)
+                    ->with('warning', 'Transaksi ini sudah tercatat sebelumnya (anti-duplikat).');
+            }
+
+            return redirect()->route('sales.index')
+                ->with('warning', 'Transaksi sedang diproses, silakan cek daftar penjualan.');
+        }
+
+        try {
+            $sale = $stock->recordSale($validated, $user);
+        } catch (\Throwable $e) {
+            if ($cacheKey) {
+                Cache::forget($cacheKey);
+            }
+            throw $e;
+        }
+
+        if ($cacheKey) {
+            Cache::put($cacheKey, $sale->id, now()->addMinutes(5));
+        }
 
         $message = "Penjualan {$sale->invoice_number} berhasil dicatat.";
         if ($sale->payment_method === PaymentMethod::Tunai && (float) $sale->change_amount > 0) {
@@ -181,6 +209,15 @@ class SaleController extends Controller
 
         $stock->requestVoid($sale, $data['reason'], $request->user());
 
+        app(\App\Services\Security\SecurityAuditService::class)->log(
+            'sale_void_requested',
+            "Pengajuan pembatalan/retur struk {$sale->invoice_number}: {$data['reason']}.",
+            'warning',
+            $request->user()->store_id,
+            $request->user()->id,
+            $request,
+        );
+
         return back()->with('success', 'Pengajuan pembatalan dikirim. Menunggu konfirmasi pemilik toko.');
     }
 
@@ -192,12 +229,30 @@ class SaleController extends Controller
 
         $stock->approveVoid($sale, $request->user(), $data['reason'] ?? null);
 
+        app(\App\Services\Security\SecurityAuditService::class)->log(
+            'sale_void_approved',
+            "Pembatalan/retur struk {$sale->invoice_number} disetujui (Rp".number_format((float) $sale->total_amount, 0, ',', '.').').',
+            'high',
+            $request->user()->store_id,
+            $request->user()->id,
+            $request,
+        );
+
         return back()->with('success', "Transaksi {$sale->invoice_number} dibatalkan dan stok barang telah dikembalikan.");
     }
 
-    public function rejectVoid(Sale $sale, StockService $stock): RedirectResponse
+    public function rejectVoid(Request $request, Sale $sale, StockService $stock): RedirectResponse
     {
         $stock->rejectVoid($sale);
+
+        app(\App\Services\Security\SecurityAuditService::class)->log(
+            'sale_void_rejected',
+            "Pengajuan pembatalan struk {$sale->invoice_number} ditolak.",
+            'info',
+            $request->user()->store_id,
+            $request->user()->id,
+            $request,
+        );
 
         return back()->with('success', "Pengajuan pembatalan {$sale->invoice_number} ditolak. Transaksi tetap berlaku.");
     }

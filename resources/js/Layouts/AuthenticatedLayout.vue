@@ -81,6 +81,7 @@ const adminGroups = [
         items: [
             { label: 'Pengguna', route: 'users.index', pattern: 'users.*', icon: 'users' },
             { label: 'Aktivitas', route: 'activities.index', pattern: 'activities.*', icon: 'clock' },
+            { label: 'Keamanan', route: 'security.index', pattern: 'security.*', icon: 'cog' },
             { label: 'Pengaturan', route: 'settings.edit', pattern: 'settings.*', icon: 'cog' },
         ],
     },
@@ -124,15 +125,57 @@ function onKeydown(e) {
         sidebarOpen.value = false;
     }
 }
+let sessionTimer = null;
+let checkingSession = false;
+
+async function verifyActiveSession() {
+    if (checkingSession || typeof window === 'undefined' || document.visibilityState === 'hidden') {
+        return;
+    }
+    checkingSession = true;
+    try {
+        const res = await fetch(route('session.check'), {
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+        if (res.status === 401 || (res.redirected && res.url.includes('/login'))) {
+            window.location.reload();
+        }
+    } catch {
+        // Abaikan error jaringan sementara agar tidak mengganggu kasir saat offline sesaat.
+    } finally {
+        checkingSession = false;
+    }
+}
+
+const onVisibilityOrFocus = () => {
+    if (document.visibilityState === 'visible') {
+        verifyActiveSession();
+    }
+};
+
 onMounted(() => {
     window.addEventListener('keydown', onKeydown);
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+    sessionTimer = setInterval(verifyActiveSession, 15000);
 
     if (user.value && !user.value.onboarding_completed) {
         guideFirstTime.value = true;
         guideOpen.value = true;
     }
 });
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
+onBeforeUnmount(() => {
+    window.removeEventListener('keydown', onKeydown);
+    window.removeEventListener('focus', onVisibilityOrFocus);
+    document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+    if (sessionTimer) {
+        clearInterval(sessionTimer);
+    }
+});
 </script>
 
 <template>

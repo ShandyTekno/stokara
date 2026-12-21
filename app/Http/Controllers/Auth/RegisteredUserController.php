@@ -42,6 +42,12 @@ class RegisteredUserController extends Controller
 
     public function sendOtp(RegisterStoreOwnerRequest $request, RegistrationOtpService $otpService): RedirectResponse
     {
+        if (! app(\App\Services\Security\TurnstileService::class)->verify($request->input('cf_turnstile_token'), $request->ip())) {
+            return back()->withErrors([
+                'cf_turnstile_token' => 'Verifikasi keamanan Turnstile gagal. Silakan coba lagi.',
+            ]);
+        }
+
         $sessionData = $otpService->send($request->validated());
 
         $request->session()->put(self::OTP_SESSION_KEY, $sessionData);

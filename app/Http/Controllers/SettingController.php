@@ -102,6 +102,28 @@ class SettingController extends Controller
 
         Cookie::queue(Store::LAST_STORE_COOKIE, (string) $store->id, Store::LAST_STORE_COOKIE_MINUTES);
 
+        $newSettings = $store->resolvedSettings();
+        $changed = [];
+        if (($currentSettings['qris_static'] ?? '') !== ($newSettings['qris_static'] ?? '')) {
+            $changed[] = 'QRIS Merchant';
+        }
+        if (($currentSettings['bank_account_number'] ?? '') !== ($newSettings['bank_account_number'] ?? '')) {
+            $changed[] = 'Rekening Transfer Bank';
+        }
+        if ((bool) ($currentSettings['allow_cashier_discount'] ?? false) !== (bool) ($newSettings['allow_cashier_discount'] ?? false)) {
+            $changed[] = 'Hak Diskon Kasir';
+        }
+        if ($changed !== []) {
+            app(\App\Services\Security\SecurityAuditService::class)->log(
+                'security_setting_changed',
+                'Pengaturan sensitif diubah: '.implode(', ', $changed).'.',
+                'warning',
+                $store->id,
+                $request->user()->id,
+                $request,
+            );
+        }
+
         return redirect()->route('settings.edit')
             ->with('success', 'Pengaturan toko berhasil disimpan.');
     }

@@ -1,6 +1,7 @@
 <script setup>
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
+import TurnstileWidget from '@/Components/TurnstileWidget.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
 defineProps({
@@ -12,6 +13,7 @@ defineProps({
 
 const form = useForm({
     email: '',
+    cf_turnstile_token: '',
 });
 
 const submit = () => {
@@ -55,6 +57,8 @@ const submit = () => {
                 />
                 <InputError class="mt-1" :message="form.errors.email" />
             </div>
+
+            <TurnstileWidget v-model="form.cf_turnstile_token" :error="form.errors.cf_turnstile_token" />
 
             <button
                 type="submit"

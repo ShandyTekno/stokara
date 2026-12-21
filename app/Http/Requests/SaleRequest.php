@@ -34,6 +34,7 @@ class SaleRequest extends FormRequest
             ],
             'discount_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['nullable', 'string', 'max:64'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => [
                 'required', 'integer', 'distinct',

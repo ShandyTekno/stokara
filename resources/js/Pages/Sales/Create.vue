@@ -31,6 +31,11 @@ const failedImages = ref({});
 const scanFeedback = ref(null);
 const showPaymentModal = ref(false);
 const showQrisModal = ref(false);
+const makeIdempotencyKey = () =>
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+const idempotencyKey = ref(makeIdempotencyKey());
 let scanTimer = null;
 
 const form = useForm({
@@ -255,9 +260,11 @@ function submit() {
         amount_paid: data.payment_method === 'tunai' ? data.amount_paid : null,
         discount_amount: Number(data.discount_amount) || 0,
         notes: data.notes,
+        idempotency_key: idempotencyKey.value,
         items: data.items.map((l) => ({ product_id: l.product_id, quantity: l.quantity })),
     })).post(route('sales.store'), {
         onError: (errors) => {
+            idempotencyKey.value = makeIdempotencyKey();
             if (errors.amount_paid || errors.payment_method || errors.discount_amount) {
                 showPaymentModal.value = true;
             } else {

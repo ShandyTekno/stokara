@@ -136,12 +136,29 @@ class ProductController extends Controller
 
     public function update(ProductRequest $request, Product $product, ProductService $products): RedirectResponse
     {
+        $oldBuy = (float) $product->purchase_price;
+        $oldSell = (float) $product->selling_price;
+        $validated = $request->validated();
+
         $products->update(
             $product,
-            $request->validated(),
+            $validated,
             $request->file('photo'),
             $request->boolean('remove_photo'),
         );
+
+        $newBuy = (float) $validated['purchase_price'];
+        $newSell = (float) $validated['selling_price'];
+        if ($oldBuy !== $newBuy || $oldSell !== $newSell) {
+            app(\App\Services\Security\SecurityAuditService::class)->log(
+                'price_changed',
+                "Harga {$product->name} ({$product->code}) diubah: Beli Rp".number_format($oldBuy, 0, ',', '.').' -> Rp'.number_format($newBuy, 0, ',', '.').', Jual Rp'.number_format($oldSell, 0, ',', '.').' -> Rp'.number_format($newSell, 0, ',', '.').'.',
+                'info',
+                $request->user()->store_id,
+                $request->user()->id,
+                $request,
+            );
+        }
 
         return redirect()->route('products.index')->with('success', 'Barang berhasil diperbarui.');
     }

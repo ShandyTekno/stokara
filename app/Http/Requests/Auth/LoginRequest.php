@@ -42,8 +42,24 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
+        if (! app(\App\Services\Security\TurnstileService::class)->verify($this->input('cf_turnstile_token'), $this->ip())) {
+            throw ValidationException::withMessages([
+                'cf_turnstile_token' => 'Verifikasi keamanan Turnstile gagal. Silakan coba lagi.',
+            ]);
+        }
+
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
+
+            $target = \App\Models\User::where('email', $this->string('email')->lower()->toString())->first();
+            app(\App\Services\Security\SecurityAuditService::class)->log(
+                'login_failed',
+                'Percobaan login gagal untuk email '.$this->string('email')->toString().'.',
+                'warning',
+                $target?->store_id,
+                $target?->id,
+                $this,
+            );
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),

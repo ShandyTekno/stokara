@@ -66,9 +66,14 @@ class User extends Authenticatable
         return $this->belongsTo(Store::class);
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === Role::SuperAdmin;
+    }
+
     public function isAdmin(): bool
     {
-        return $this->role === Role::Admin;
+        return in_array($this->role, [Role::Admin, Role::SuperAdmin], true);
     }
 
     public function isKaryawan(): bool

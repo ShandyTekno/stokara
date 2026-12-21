@@ -33,6 +33,12 @@ class PasswordResetLinkController extends Controller
             'email' => 'required|email',
         ]);
 
+        if (! app(\App\Services\Security\TurnstileService::class)->verify($request->input('cf_turnstile_token'), $request->ip())) {
+            return back()->withErrors([
+                'cf_turnstile_token' => 'Verifikasi keamanan Turnstile gagal. Silakan coba lagi.',
+            ]);
+        }
+
         // We will send the password reset link to this user. Once we have attempted
         // to send the link, we will examine the response then see the message we
         // need to show to the user. Finally, we'll send out a proper response.

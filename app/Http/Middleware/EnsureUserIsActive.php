@@ -14,6 +14,10 @@ class EnsureUserIsActive
         $user = $request->user();
 
         if ($user && ! $user->is_active) {
+            if ($request->routeIs('session.check')) {
+                return response()->json(['expired' => true], 401);
+            }
+
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -27,6 +31,10 @@ class EnsureUserIsActive
             $sessionToken = $request->session()->get('active_session_token');
 
             if (! is_string($sessionToken) || ! hash_equals($user->active_session_token, $sessionToken)) {
+                if ($request->routeIs('session.check')) {
+                    return response()->json(['expired' => true], 401);
+                }
+
                 $otherDevice = $user->last_login_device ?: 'perangkat lain';
 
                 Auth::guard('web')->logout();

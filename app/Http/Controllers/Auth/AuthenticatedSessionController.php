@@ -57,6 +57,15 @@ class AuthenticatedSessionController extends Controller
             if ($hadActiveOtherDevice) {
                 $deviceInfo = $previousDevice ? " ({$previousDevice})" : '';
                 $warning = "Perhatian: Akun ini sebelumnya sedang aktif di perangkat lain{$deviceInfo}. Sesi di perangkat tersebut telah dikeluarkan otomatis demi keamanan.";
+
+                app(\App\Services\Security\SecurityAuditService::class)->log(
+                    'session_takeover',
+                    "Login baru dari {$user->last_login_device} menggantikan sesi sebelumnya{$deviceInfo}.",
+                    'high',
+                    $user->store_id,
+                    $user->id,
+                    $request,
+                );
             }
 
             if ($user->store_id) {

@@ -42,7 +42,7 @@ class HardeningTest extends TestCase
     public function test_only_known_routes_are_open_to_karyawan(): void
     {
         $allowed = [
-            'dashboard', 'products.index', 'products.show',
+            'dashboard', 'session.check', 'products.index', 'products.show',
             'stock-ins.*', 'stock-outs.*', 'sales.*', 'monitoring.index',
             'onboarding.*', 'profile.*', 'logout', 'verification.*', 'password.*', 'confirm-password',
         ];

@@ -1,6 +1,7 @@
 <script setup>
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
+import TurnstileWidget from '@/Components/TurnstileWidget.vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 
@@ -27,12 +28,14 @@ const form = useForm({
     password: '',
     password_confirmation: '',
     website: '',
+    cf_turnstile_token: '',
 });
 
 const otpForm = useForm({
     email: props.otpSession?.email ?? '',
     otp_code: '',
     website: '',
+    cf_turnstile_token: '',
 });
 
 const showPassword = ref(false);
@@ -321,6 +324,8 @@ const handleOtpInput = (event) => {
             </div>
 
             <InputError :message="form.errors.website" />
+
+            <TurnstileWidget v-model="form.cf_turnstile_token" :error="form.errors.cf_turnstile_token" />
 
             <button
                 type="submit"

@@ -1,6 +1,7 @@
 <script setup>
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
+import TurnstileWidget from '@/Components/TurnstileWidget.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 
@@ -13,6 +14,7 @@ const form = useForm({
     email: '',
     password: '',
     remember: false,
+    cf_turnstile_token: '',
 });
 
 const showPassword = ref(false);
@@ -159,6 +161,8 @@ const submit = () => {
                 />
                 <span>Ingat sesi saya di perangkat ini</span>
             </label>
+
+            <TurnstileWidget v-model="form.cf_turnstile_token" :error="form.errors.cf_turnstile_token" />
 
             <button
                 type="submit"

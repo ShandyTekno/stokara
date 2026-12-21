@@ -23,7 +23,7 @@ class SettingUpdateRequest extends FormRequest
             'tagline' => ['nullable', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:255'],
-            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_logo' => ['nullable', 'boolean'],
             'theme_color' => ['required', 'string', Rule::in(array_keys(Store::THEME_COLORS))],
             'sidebar_style' => ['required', 'string', Rule::in(array_keys(Store::SIDEBAR_STYLES))],

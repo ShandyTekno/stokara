@@ -13,6 +13,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SaleController;
+use App\Http\Controllers\SecurityCenterController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StockInController;
 use App\Http\Controllers\StockOpnameController;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/sesi/cek', fn () => response()->noContent())->name('session.check');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     // Semua role: melihat barang
@@ -58,7 +60,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/barang/tambah', [ProductController::class, 'create'])->name('products.create');
         Route::get('/barang/generate-code', [ProductController::class, 'generateCode'])->name('products.generate-code');
         Route::get('/barang/import/template', [\App\Http\Controllers\ProductImportController::class, 'template'])->name('products.import.template');
-        Route::post('/barang/import', [\App\Http\Controllers\ProductImportController::class, 'import'])->name('products.import');
+        Route::post('/barang/import', [\App\Http\Controllers\ProductImportController::class, 'import'])
+            ->middleware('throttle:10,1')
+            ->name('products.import');
         Route::post('/barang', [ProductController::class, 'store'])->name('products.store');
         Route::get('/barang/{product}/ubah', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('/barang/{product}', [ProductController::class, 'update'])->name('products.update');
@@ -87,8 +91,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/pengguna/{user}', [UserController::class, 'update'])->name('users.update');
         Route::patch('/pengguna/{user}/status', [UserController::class, 'toggle'])->name('users.toggle');
 
-        // Aktivitas pengguna
+        // Aktivitas pengguna & Pusat Keamanan
         Route::get('/aktivitas', ActivityController::class)->name('activities.index');
+        Route::get('/keamanan', SecurityCenterController::class)->name('security.index');
 
         // Laporan
         $reportTypes = array_keys(ReportService::TYPES);

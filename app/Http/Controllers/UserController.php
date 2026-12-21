@@ -64,6 +64,15 @@ class UserController extends Controller
         $user->email_verified_at = now();
         $user->save();
 
+        app(\App\Services\Security\SecurityAuditService::class)->log(
+            'user_created',
+            "Akun karyawan baru dibuat: {$user->name} ({$user->email}).",
+            'info',
+            $request->user()->store_id,
+            $request->user()->id,
+            $request,
+        );
+
         return redirect()->route('users.index')->with('success', "Akun karyawan {$user->name} berhasil dibuat.");
     }
 

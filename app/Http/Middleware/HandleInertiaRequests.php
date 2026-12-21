@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Product;
 use App\Models\Store;
+use App\Services\Security\TurnstileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
@@ -74,6 +75,9 @@ class HandleInertiaRequests extends Middleware
                 'address' => $storeData['address'] ?? null,
                 'logo_url' => $storeData['logo_url'] ?? null,
                 'is_remembered_store' => $isRememberedStore,
+                'turnstile_site_key' => app(TurnstileService::class)->isEnabled()
+                    ? config('services.turnstile.site_key')
+                    : null,
                 'settings' => $storeData['settings'] ?? Store::DEFAULT_SETTINGS,
             ],
             'flash' => [
