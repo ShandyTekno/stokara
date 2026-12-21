@@ -85,7 +85,8 @@ class SettingManagementTest extends TestCase
         $this->assertSame('Toko Sembako Jaya', $this->store->name);
         $this->assertSame('Belanja Hemat Setiap Hari', $this->store->tagline);
         $this->assertNotNull($this->store->logo);
-        Storage::disk('public')->assertExists($this->store->logo);
+        $this->assertStringStartsWith('data:image/', $this->store->logo);
+        $this->assertSame($this->store->logo, $this->store->logo_url);
 
         $settings = $this->store->resolvedSettings();
         $this->assertSame('emerald', $settings['theme_color']);

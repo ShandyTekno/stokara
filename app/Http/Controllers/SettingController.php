@@ -6,6 +6,7 @@ use App\Http\Requests\SettingUpdateRequest;
 use App\Models\Store;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -48,15 +49,17 @@ class SettingController extends Controller
         $logoPath = $store->logo;
 
         if ($request->boolean('remove_logo') && $logoPath) {
-            Storage::disk('public')->delete($logoPath);
+            if (! str_starts_with($logoPath, 'data:')) {
+                Storage::disk('public')->delete($logoPath);
+            }
             $logoPath = null;
         }
 
         if ($request->hasFile('logo')) {
-            if ($logoPath) {
+            if ($logoPath && ! str_starts_with($logoPath, 'data:')) {
                 Storage::disk('public')->delete($logoPath);
             }
-            $logoPath = $request->file('logo')->store('logos', 'public');
+            $logoPath = $this->encodeLogoDataUri($request->file('logo'));
         }
 
         $currentSettings = $store->resolvedSettings();
@@ -138,5 +141,58 @@ class SettingController extends Controller
 
         return redirect()->route('settings.edit')
             ->with('success', 'Tampilan & tema berhasil dikembalikan ke pengaturan awal.');
+    }
+
+    /**
+     * Simpan logo sebagai Data URI terkompresi di database agar permanen meski container hosting di-redeploy.
+     */
+    private function encodeLogoDataUri(UploadedFile $file): string
+    {
+        $raw = (string) file_get_contents($file->getRealPath());
+
+        if (function_exists('imagecreatefromstring')) {
+            $img = @imagecreatefromstring($raw);
+            if ($img !== false) {
+                $width = imagesx($img);
+                $height = imagesy($img);
+                $maxDim = 256;
+
+                if ($width > $maxDim || $height > $maxDim) {
+                    $scale = min($maxDim / $width, $maxDim / $height);
+                    $newW = max(1, (int) round($width * $scale));
+                    $newH = max(1, (int) round($height * $scale));
+                    $resized = imagecreatetruecolor($newW, $newH);
+                    imagealphablending($resized, false);
+                    imagesavealpha($resized, true);
+                    $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+                    imagefill($resized, 0, 0, $transparent);
+                    imagecopyresampled($resized, $img, 0, 0, 0, 0, $newW, $newH, $width, $height);
+                    imagedestroy($img);
+                    $img = $resized;
+                } else {
+                    imagealphablending($img, false);
+                    imagesavealpha($img, true);
+                }
+
+                ob_start();
+                if (function_exists('imagewebp')) {
+                    imagewebp($img, null, 85);
+                    $mime = 'image/webp';
+                } else {
+                    imagepng($img, null, 6);
+                    $mime = 'image/png';
+                }
+                $encoded = (string) ob_get_clean();
+                imagedestroy($img);
+
+                if ($encoded !== '') {
+                    return 'data:'.$mime.';base64,'.base64_encode($encoded);
+                }
+            }
+        }
+
+        $mime = $file->getMimeType() ?: 'image/png';
+
+        return 'data:'.$mime.';base64,'.base64_encode($raw);
     }
 }

@@ -134,7 +134,19 @@ class Store extends Model
 
     protected function logoUrl(): Attribute
     {
-        return Attribute::get(fn () => $this->logo ? asset('storage/'.$this->logo) : null);
+        return Attribute::get(function (): ?string {
+            if (! $this->logo) {
+                return null;
+            }
+
+            if (str_starts_with($this->logo, 'data:')
+                || str_starts_with($this->logo, 'http://')
+                || str_starts_with($this->logo, 'https://')) {
+                return $this->logo;
+            }
+
+            return asset('storage/'.$this->logo);
+        });
     }
 
     /**
