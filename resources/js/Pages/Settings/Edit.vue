@@ -5,6 +5,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import InputError from '@/Components/InputError.vue';
 import { applyTheme } from '@/composables/useTheme';
+import { validateStaticQris } from '@/utils/qris';
 import {
     buildEscPosReceipt,
     buildPlainTextReceipt,
@@ -47,6 +48,11 @@ const form = useForm({
     compact_mode: Boolean(props.store.settings?.compact_mode ?? false),
     receipt_footer: props.store.settings?.receipt_footer ?? '',
     qris_static: props.store.settings?.qris_static ?? '',
+    enable_transfer_payment: Boolean(props.store.settings?.enable_transfer_payment ?? false),
+    bank_name: props.store.settings?.bank_name ?? '',
+    bank_account_number: props.store.settings?.bank_account_number ?? '',
+    bank_account_name: props.store.settings?.bank_account_name ?? '',
+    enable_edc_payment: Boolean(props.store.settings?.enable_edc_payment ?? false),
     printer_connection: props.store.settings?.printer_connection ?? 'browser',
     printer_paper_width: props.store.settings?.printer_paper_width ?? '58mm',
     printer_auto_print: Boolean(props.store.settings?.printer_auto_print ?? false),
@@ -56,6 +62,7 @@ const form = useForm({
 });
 
 const showQrisHelp = ref(false);
+const qrisCheck = computed(() => validateStaticQris(form.qris_static));
 const hwCaps = ref(getHardwareCapabilities());
 const btName = ref(getConnectedBluetoothName());
 const usbName = ref(getConnectedUsbName());
@@ -238,7 +245,7 @@ const featureGuides = [
     {
         name: 'Kasir (Penjualan)',
         group: 'Transaksi',
-        desc: 'Memproses belanja pembeli lewat pencarian barang atau scan barcode, tombol - dan +, pembayaran Tunai (kembalian otomatis) atau QRIS dinamis (nominal otomatis), serta cetak struk.',
+        desc: 'Memproses belanja pembeli lewat pencarian barang atau scan barcode, tombol - dan +, pembayaran standar Tunai (kembalian otomatis) atau QRIS dinamis, serta metode opsional Transfer Bank & Kartu Debit / EDC jika diaktifkan di Pengaturan.',
     },
     {
         name: 'Data Barang',
@@ -288,7 +295,7 @@ const featureGuides = [
     {
         name: 'Pengguna, Aktivitas & Pengaturan',
         group: 'Admin',
-        desc: 'Menambah akun Karyawan/Kasir khusus toko Anda, memantau log aktivitas transaksi, serta mengatur identitas toko, tema warna, font, dan kode QRIS.',
+        desc: 'Menambah akun Karyawan/Kasir khusus toko Anda, memantau log aktivitas transaksi, serta mengatur identitas toko, tema warna, font, kode QRIS, dan metode pembayaran tambahan (Transfer Bank & Debit / EDC).',
     },
 ];
 
@@ -602,7 +609,7 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
 
                             <div class="md:col-span-2">
                                 <div class="flex items-center gap-1.5">
-                                    <label for="qris_static" :class="labelClass">Kode QRIS Statis Merchant (Opsional)</label>
+                                    <label for="qris_static" :class="labelClass">Kode QRIS Statis Merchant</label>
                                     <div
                                         class="relative inline-flex items-center"
                                         @mouseenter="showQrisHelp = true"
@@ -643,10 +650,102 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-sl
                                     placeholder="Tempel teks QRIS statis toko Anda (diawali 000201...) agar otomatis diisi nominal saat transaksi di Kasir"
                                     :class="[inputClass, 'font-mono text-xs']"
                                 />
-                                <p class="mt-1 text-xs text-[var(--ink-3)]">
-                                    Jika dikosongkan, sistem otomatis membuat kode QRIS dinamis bawaan toko sesuai total belanja di halaman Kasir.
+                                <p v-if="qrisCheck.reason === 'url'" class="mt-1 text-xs font-medium text-red-600">
+                                    Teks ini adalah link QR pribadi (URL), bukan QRIS Merchant. Gunakan teks QRIS Statis dari DANA Bisnis / GoPay Merchant / bank yang diawali <code class="font-mono">000201</code>.
+                                </p>
+                                <p v-else-if="qrisCheck.reason === 'prefix' || qrisCheck.reason === 'tlv'" class="mt-1 text-xs font-medium text-red-600">
+                                    Format QRIS belum valid (harus diawali <code class="font-mono">000201</code> dan berformat EMVCo). Jika tidak valid, Kasir akan memakai QR simulasi.
+                                </p>
+                                <p v-else-if="qrisCheck.reason === 'dynamic_source'" class="mt-1 text-xs font-medium text-amber-700">
+                                    Terdeteksi kode QRIS Dinamis (010212). QR Dinamis biasanya punya masa kedaluwarsa singkat. Sebaiknya tempel kode QRIS <strong>Statis</strong> (010211) agar bisa dipakai terus.
+                                </p>
+                                <p v-else-if="qrisCheck.valid" class="mt-1 text-xs font-medium text-emerald-700">
+                                    Format QRIS Statis Merchant valid. Nominal belanja akan otomatis disisipkan saat transaksi di Kasir.
+                                </p>
+                                <p v-else class="mt-1 text-xs text-[var(--ink-3)]">
+                                    Wajib diisi teks QRIS Statis toko Anda agar pembayaran masuk langsung ke rekening toko (jika kosong, Kasir hanya menampilkan QRIS simulasi).
                                 </p>
                                 <InputError :message="form.errors.qris_static" class="mt-1" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metode Pembayaran Tambahan (Opsional) -->
+                    <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
+                        <div class="border-b border-slate-100 pb-4">
+                            <h3 class="text-base font-bold text-slate-900">Metode Pembayaran Tambahan (Opsional)</h3>
+                            <p class="mt-0.5 text-xs text-slate-500">
+                                Secara standar, Kasir menyediakan <strong>Tunai</strong> dan <strong>QRIS</strong>. Aktifkan metode di bawah hanya jika toko Anda menerimanya.
+                            </p>
+                        </div>
+
+                        <div class="mt-5 space-y-4">
+                            <div class="rounded-xl border border-slate-200 p-4">
+                                <label class="flex cursor-pointer items-start gap-3">
+                                    <input
+                                        v-model="form.enable_transfer_payment"
+                                        type="checkbox"
+                                        class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                    />
+                                    <span>
+                                        <strong class="block text-sm text-slate-900">Aktifkan Transfer Bank</strong>
+                                        <span class="block text-xs text-slate-500">
+                                            Menampilkan pilihan Transfer di Kasir beserta nomor rekening toko. Kasir mengecek mutasi/bukti masuk lalu menekan Konfirmasi.
+                                        </span>
+                                    </span>
+                                </label>
+
+                                <div v-if="form.enable_transfer_payment" class="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3">
+                                    <div>
+                                        <label for="bank_name" :class="labelClass">Nama Bank</label>
+                                        <input
+                                            id="bank_name"
+                                            v-model="form.bank_name"
+                                            type="text"
+                                            placeholder="Misal: BCA / BRI / Mandiri"
+                                            :class="inputClass"
+                                        />
+                                        <InputError :message="form.errors.bank_name" class="mt-1" />
+                                    </div>
+                                    <div>
+                                        <label for="bank_account_number" :class="labelClass">Nomor Rekening</label>
+                                        <input
+                                            id="bank_account_number"
+                                            v-model="form.bank_account_number"
+                                            type="text"
+                                            placeholder="Contoh: 1234567890"
+                                            :class="[inputClass, 'font-mono']"
+                                        />
+                                        <InputError :message="form.errors.bank_account_number" class="mt-1" />
+                                    </div>
+                                    <div>
+                                        <label for="bank_account_name" :class="labelClass">Atas Nama</label>
+                                        <input
+                                            id="bank_account_name"
+                                            v-model="form.bank_account_name"
+                                            type="text"
+                                            placeholder="Nama pemilik rekening"
+                                            :class="inputClass"
+                                        />
+                                        <InputError :message="form.errors.bank_account_name" class="mt-1" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl border border-slate-200 p-4">
+                                <label class="flex cursor-pointer items-start gap-3">
+                                    <input
+                                        v-model="form.enable_edc_payment"
+                                        type="checkbox"
+                                        class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                    />
+                                    <span>
+                                        <strong class="block text-sm text-slate-900">Aktifkan Kartu Debit / Mesin EDC</strong>
+                                        <span class="block text-xs text-slate-500">
+                                            Menampilkan pilihan Debit / EDC di Kasir. Pembeli gesek/tap kartu di mesin EDC fisik di meja kasir, lalu kasir tekan Konfirmasi setelah struk EDC Approved.
+                                        </span>
+                                    </span>
+                                </label>
                             </div>
                         </div>
                     </div>

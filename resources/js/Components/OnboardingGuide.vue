@@ -144,8 +144,8 @@ const steps = computed(() => {
                     desc: 'Masukkan uang diterima dari pembeli. Sistem otomatis menampilkan kembalian atau sisa kekurangan uang.',
                 },
                 {
-                    name: 'Pembayaran QRIS Dinamis',
-                    desc: 'Pilih metode QRIS agar kode QR muncul dengan nominal total belanja yang sudah terisi otomatis tanpa kasir mengetik ulang.',
+                    name: 'Pembayaran Standar (Tunai & QRIS) + Opsi Tambahan',
+                    desc: 'Secara standar tersedia Tunai dan QRIS Dinamis. Pemilik toko juga bisa mengaktifkan Transfer Bank dan Kartu Debit / EDC secara opsional di menu Pengaturan.',
                 },
                 {
                     name: 'Riwayat Penjualan & Cetak Struk',
@@ -156,7 +156,7 @@ const steps = computed(() => {
                 { col: 'No. Invoice', meaning: 'Nomor bukti transaksi unik berurutan berdasarkan tanggal (contoh: INV-20261220-0001).' },
                 { col: 'Jenis / Total Item', meaning: 'Jumlah macam barang dan total unit yang dibeli dalam satu struk.' },
                 { col: 'Total Transaksi', meaning: 'Total nominal belanja yang dibayar pembeli pada transaksi tersebut.' },
-                { col: 'Pembayaran', meaning: 'Metode yang dipilih pembeli: Tunai atau QRIS.' },
+                { col: 'Pembayaran', meaning: 'Metode yang dipilih pembeli: Tunai, QRIS, Transfer Bank, atau Kartu Debit / EDC.' },
                 { col: 'Kasir', meaning: 'Nama akun admin atau karyawan yang memproses transaksi tersebut.' },
             ],
         },

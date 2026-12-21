@@ -76,6 +76,15 @@ class SettingController extends Controller
                 'compact_mode' => $request->boolean('compact_mode'),
                 'receipt_footer' => $data['receipt_footer'] ?? '',
                 'qris_static' => trim((string) ($data['qris_static'] ?? '')),
+                'enable_transfer_payment' => $request->has('enable_transfer_payment')
+                    ? $request->boolean('enable_transfer_payment')
+                    : (bool) ($currentSettings['enable_transfer_payment'] ?? false),
+                'bank_name' => trim((string) ($data['bank_name'] ?? ($currentSettings['bank_name'] ?? ''))),
+                'bank_account_number' => trim((string) ($data['bank_account_number'] ?? ($currentSettings['bank_account_number'] ?? ''))),
+                'bank_account_name' => trim((string) ($data['bank_account_name'] ?? ($currentSettings['bank_account_name'] ?? ''))),
+                'enable_edc_payment' => $request->has('enable_edc_payment')
+                    ? $request->boolean('enable_edc_payment')
+                    : (bool) ($currentSettings['enable_edc_payment'] ?? false),
                 'printer_connection' => $data['printer_connection'] ?? $currentSettings['printer_connection'],
                 'printer_paper_width' => $data['printer_paper_width'] ?? $currentSettings['printer_paper_width'],
                 'printer_auto_print' => $request->has('printer_auto_print')

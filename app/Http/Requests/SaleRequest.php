@@ -16,9 +16,17 @@ class SaleRequest extends FormRequest
     public function rules(): array
     {
         $storeId = $this->user()->store_id;
+        $settings = $this->user()?->store?->resolvedSettings() ?? [];
+        $allowedMethods = [PaymentMethod::Tunai->value, PaymentMethod::Qris->value];
+        if (! empty($settings['enable_transfer_payment'])) {
+            $allowedMethods[] = PaymentMethod::Transfer->value;
+        }
+        if (! empty($settings['enable_edc_payment'])) {
+            $allowedMethods[] = PaymentMethod::Edc->value;
+        }
 
         return [
-            'payment_method' => ['required', Rule::enum(PaymentMethod::class)],
+            'payment_method' => ['required', Rule::enum(PaymentMethod::class), Rule::in($allowedMethods)],
             'amount_paid' => [
                 'nullable',
                 Rule::requiredIf($this->input('payment_method') === PaymentMethod::Tunai->value),
@@ -58,6 +66,7 @@ class SaleRequest extends FormRequest
             'max' => ':attribute melebihi batas maksimum (:max).',
             'exists' => ':attribute tidak valid.',
             'enum' => 'Metode pembayaran tidak valid.',
+            'in' => 'Metode pembayaran ini belum diaktifkan di Pengaturan toko.',
             'amount_paid.required' => 'Uang diterima wajib diisi untuk pembayaran tunai.',
             'items.required' => 'Keranjang masih kosong.',
             'items.min' => 'Keranjang masih kosong.',

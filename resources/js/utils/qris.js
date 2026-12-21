@@ -50,6 +50,31 @@ function sanitizeAscii(text, fallback, maxLen) {
 }
 
 /**
+ * Validasi apakah teks QRIS statis merupakan payload EMVCo/QRIS Merchant yang valid (diawali 000201).
+ *
+ * @param {string} raw
+ * @returns {{ valid: boolean, reason: string }}
+ */
+export function validateStaticQris(raw) {
+    const cleaned = String(raw || '').replace(/[\r\n]+/g, '').trim();
+    if (!cleaned) {
+        return { valid: false, reason: 'empty' };
+    }
+    if (/^https?:\/\//i.test(cleaned)) {
+        return { valid: false, reason: 'url' };
+    }
+    if (!cleaned.startsWith('000201')) {
+        return { valid: false, reason: 'prefix' };
+    }
+    const parsed = parseTopLevelTlv(cleaned);
+    if (!parsed || parsed.length < 4) {
+        return { valid: false, reason: 'tlv' };
+    }
+    const isDynamicSource = parsed.some((item) => item.tag === '01' && item.value === '12');
+    return { valid: true, reason: isDynamicSource ? 'dynamic_source' : 'ok' };
+}
+
+/**
  * Bangun payload QRIS Dinamis dengan nominal otomatis (Tag 54).
  * Jika staticQris merchant diisi dan valid, akan dikonversi dari statis (010211) ke dinamis (010212)
  * dengan nominal transaksi dan CRC16 baru.
@@ -65,7 +90,7 @@ export function buildDynamicQrisPayload({
 }) {
     const cleanAmount = Math.max(0, Math.round(Number(amount) || 0));
     const amountStr = cleanAmount > 0 ? String(cleanAmount) : '';
-    const trimmedStatic = String(staticQris || '').trim();
+    const trimmedStatic = String(staticQris || '').replace(/[\r\n]+/g, '').trim();
 
     if (trimmedStatic.startsWith('000201')) {
         const parsed = parseTopLevelTlv(trimmedStatic);

@@ -5,6 +5,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import Modal from '@/Components/Modal.vue';
 import QrisCode from '@/Components/QrisCode.vue';
+import { validateStaticQris } from '@/utils/qris';
 import { formatNumber, formatRupiah } from '@/utils/format';
 import { createBarcodeListener, playScanBeep } from '@/utils/posHardware';
 
@@ -21,6 +22,7 @@ const canGiveDiscount = computed(() => {
 });
 const scannerMode = computed(() => site.value.settings?.scanner_mode ?? 'hid');
 const scannerBeep = computed(() => site.value.settings?.scanner_beep ?? true);
+const qrisStatus = computed(() => validateStaticQris(site.value.settings?.qris_static ?? ''));
 let stopBarcodeListener = null;
 
 const quickScan = ref('');
@@ -39,10 +41,19 @@ const form = useForm({
     items: [],
 });
 
-const methods = [
-    { value: 'tunai', label: 'Tunai' },
-    { value: 'qris', label: 'QRIS' },
-];
+const methods = computed(() => {
+    const list = [
+        { value: 'tunai', label: 'Tunai' },
+        { value: 'qris', label: 'QRIS' },
+    ];
+    if (site.value.settings?.enable_transfer_payment) {
+        list.push({ value: 'transfer', label: 'Transfer' });
+    }
+    if (site.value.settings?.enable_edc_payment) {
+        list.push({ value: 'edc', label: 'Debit / EDC' });
+    }
+    return list;
+});
 
 const quickAmounts = [20000, 50000, 100000];
 
@@ -85,8 +96,11 @@ const hasPaidInput = computed(
     () => form.amount_paid !== '' && form.amount_paid !== null && form.amount_paid !== undefined,
 );
 const isCash = computed(() => form.payment_method === 'tunai');
+const isQris = computed(() => form.payment_method === 'qris');
+const isTransfer = computed(() => form.payment_method === 'transfer');
+const isEdc = computed(() => form.payment_method === 'edc');
 const activeMethodLabel = computed(
-    () => methods.find((m) => m.value === form.payment_method)?.label ?? form.payment_method,
+    () => methods.value.find((m) => m.value === form.payment_method)?.label ?? form.payment_method,
 );
 const change = computed(() => paid.value - total.value);
 const insufficient = computed(() => isCash.value && hasPaidInput.value && paid.value < total.value);
@@ -526,7 +540,10 @@ function submit() {
                 </div>
 
                 <div class="space-y-4 p-5">
-                    <div class="grid grid-cols-2 gap-2.5">
+                    <div
+                        class="grid gap-2.5"
+                        :class="methods.length <= 2 ? 'grid-cols-2' : methods.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'"
+                    >
                         <button
                             v-for="m in methods"
                             :key="m.value"
@@ -625,7 +642,7 @@ function submit() {
 
                     <!-- Dynamic QRIS Panel (auto-filled amount, no manual input) -->
                     <div
-                        v-else
+                        v-else-if="isQris"
                         class="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-2)] p-4"
                     >
                         <div v-if="total > 0" class="flex items-center gap-4">
@@ -638,10 +655,15 @@ function submit() {
                             <div class="min-w-0 flex-1 space-y-1.5">
                                 <div class="flex items-center gap-1.5">
                                     <span class="rounded-[4px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
-                                        QRIS Dinamis
+                                        {{ qrisStatus.valid ? 'QRIS Merchant' : 'QRIS Simulasi' }}
                                     </span>
                                     <span class="text-[11px] text-[var(--ink-3)]">Nominal otomatis</span>
                                 </div>
+                                <p v-if="!qrisStatus.valid" class="text-[11px] leading-snug text-amber-700">
+                                    {{ qrisStatus.reason === 'empty'
+                                        ? 'QRIS Merchant belum diisi di Pengaturan (masih mode simulasi).'
+                                        : 'Format QRIS di Pengaturan tidak valid (harus teks QRIS Statis 000201...).' }}
+                                </p>
                                 <p class="truncate text-[14px] font-semibold text-[var(--ink)]">
                                     {{ site.store_name || site.app_name || 'STOKARA' }}
                                 </p>
@@ -662,10 +684,56 @@ function submit() {
                         </p>
                     </div>
 
+                    <!-- Bank Transfer Panel -->
+                    <div
+                        v-else-if="isTransfer"
+                        class="space-y-2.5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-2)] p-4"
+                    >
+                        <div class="flex items-center justify-between">
+                            <span class="rounded-[4px] bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                                Transfer Bank
+                            </span>
+                            <span class="text-[11px] text-[var(--ink-3)]">Verifikasi manual kasir</span>
+                        </div>
+                        <div v-if="site.settings?.bank_account_number" class="space-y-1 text-[13px]">
+                            <p class="font-semibold text-[var(--ink)]">
+                                {{ site.settings?.bank_name || 'Bank Toko' }}
+                            </p>
+                            <p class="font-mono text-[16px] font-bold tracking-wide text-[var(--accent)]">
+                                {{ site.settings.bank_account_number }}
+                            </p>
+                            <p v-if="site.settings?.bank_account_name" class="text-[12px] text-[var(--ink-2)]">
+                                a.n. <strong>{{ site.settings.bank_account_name }}</strong>
+                            </p>
+                        </div>
+                        <p v-else class="text-[12px] text-amber-700">
+                            Nomor rekening belum diisi di Pengaturan. Tetap bisa konfirmasi setelah cek bukti transfer.
+                        </p>
+                        <p class="text-[12px] leading-snug text-[var(--ink-2)]">
+                            Minta pembeli transfer sesuai total <strong class="num text-[var(--ink)]">{{ formatRupiah(total) }}</strong>, cek mutasi/bukti masuk, lalu tekan Konfirmasi.
+                        </p>
+                    </div>
+
+                    <!-- Debit / EDC Panel -->
+                    <div
+                        v-else-if="isEdc"
+                        class="space-y-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-2)] p-4"
+                    >
+                        <div class="flex items-center justify-between">
+                            <span class="rounded-[4px] bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+                                Kartu Debit / EDC
+                            </span>
+                            <span class="text-[11px] text-[var(--ink-3)]">Mesin EDC fisik</span>
+                        </div>
+                        <p class="text-[12px] leading-snug text-[var(--ink-2)]">
+                            Gesek atau tap kartu pembeli di mesin EDC sebesar <strong class="num text-[var(--ink)]">{{ formatRupiah(total) }}</strong>. Setelah struk EDC keluar <strong>Approved</strong>, tekan Konfirmasi.
+                        </p>
+                    </div>
+
                     <input
                         v-model="form.notes"
                         type="text"
-                        placeholder="Catatan (opsional)"
+                        placeholder="Catatan (opsional, mis. nama pengirim / 4 digit kartu)"
                         class="field-input block w-full text-[13px]"
                     />
 
@@ -685,7 +753,7 @@ function submit() {
                         >
                             <template v-if="form.processing">Memproses...</template>
                             <template v-else-if="isCash">Bayar Tunai {{ formatRupiah(total) }}</template>
-                            <template v-else>Konfirmasi Bayar QRIS {{ formatRupiah(total) }}</template>
+                            <template v-else>Konfirmasi {{ activeMethodLabel }} {{ formatRupiah(total) }}</template>
                         </button>
                     </div>
                 </div>

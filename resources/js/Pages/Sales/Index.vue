@@ -72,6 +72,8 @@ const field =
                             <option value="">Semua metode</option>
                             <option value="tunai">Tunai</option>
                             <option value="qris">QRIS</option>
+                            <option value="transfer">Transfer Bank</option>
+                            <option value="edc">Kartu Debit / EDC</option>
                         </select>
                     </div>
                     <button type="button" class="btn-secondary" @click="reset">
@@ -159,13 +161,23 @@ const field =
                                         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors',
                                         s.payment_value === 'tunai'
                                             ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
-                                            : 'bg-blue-50 text-blue-700 ring-1 ring-blue-600/20',
+                                            : s.payment_value === 'transfer'
+                                                ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20'
+                                                : s.payment_value === 'edc'
+                                                    ? 'bg-violet-50 text-violet-700 ring-1 ring-violet-600/20'
+                                                    : 'bg-blue-50 text-blue-700 ring-1 ring-blue-600/20',
                                     ]"
                                 >
                                     <span
                                         :class="[
                                             'h-1.5 w-1.5 rounded-full',
-                                            s.payment_value === 'tunai' ? 'bg-emerald-500' : 'bg-blue-500',
+                                            s.payment_value === 'tunai'
+                                                ? 'bg-emerald-500'
+                                                : s.payment_value === 'transfer'
+                                                    ? 'bg-indigo-500'
+                                                    : s.payment_value === 'edc'
+                                                        ? 'bg-violet-500'
+                                                        : 'bg-blue-500',
                                         ]"
                                     />
                                     {{ s.payment }}

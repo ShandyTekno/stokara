@@ -364,6 +364,24 @@ class ReportService
             $notes[] = 'Dengan filter kategori, hanya baris barang dari kategori tersebut yang dihitung, sehingga total per transaksi bisa lebih kecil dari struknya.';
         }
 
+        $transferTotal = round($collection->where('payment_key', PaymentMethod::Transfer->value)->sum('revenue'), 2);
+        $edcTotal = round($collection->where('payment_key', PaymentMethod::Edc->value)->sum('revenue'), 2);
+
+        $summary = [
+            ['label' => 'Jumlah transaksi', 'value' => count($rows), 'type' => 'number'],
+            ['label' => 'Total penjualan', 'value' => round($collection->sum('revenue'), 2), 'type' => 'money'],
+            ['label' => 'Total harga pokok', 'value' => round($collection->sum('cost'), 2), 'type' => 'money'],
+            ['label' => 'Laba kotor', 'value' => round($collection->sum('profit'), 2), 'type' => 'money', 'tone' => 'green'],
+            ['label' => 'Tunai', 'value' => round($collection->where('payment_key', PaymentMethod::Tunai->value)->sum('revenue'), 2), 'type' => 'money'],
+            ['label' => 'QRIS', 'value' => round($collection->where('payment_key', PaymentMethod::Qris->value)->sum('revenue'), 2), 'type' => 'money'],
+        ];
+        if ($transferTotal > 0) {
+            $summary[] = ['label' => 'Transfer Bank', 'value' => $transferTotal, 'type' => 'money'];
+        }
+        if ($edcTotal > 0) {
+            $summary[] = ['label' => 'Kartu Debit / EDC', 'value' => $edcTotal, 'type' => 'money'];
+        }
+
         return [
             'columns' => [
                 $this->col('sold_at', 'Waktu'),
@@ -376,14 +394,7 @@ class ReportService
                 $this->col('profit', 'Laba kotor', 'money'),
             ],
             'rows' => $rows,
-            'summary' => [
-                ['label' => 'Jumlah transaksi', 'value' => count($rows), 'type' => 'number'],
-                ['label' => 'Total penjualan', 'value' => round($collection->sum('revenue'), 2), 'type' => 'money'],
-                ['label' => 'Total harga pokok', 'value' => round($collection->sum('cost'), 2), 'type' => 'money'],
-                ['label' => 'Laba kotor', 'value' => round($collection->sum('profit'), 2), 'type' => 'money', 'tone' => 'green'],
-                ['label' => 'Tunai', 'value' => round($collection->where('payment_key', PaymentMethod::Tunai->value)->sum('revenue'), 2), 'type' => 'money'],
-                ['label' => 'QRIS', 'value' => round($collection->where('payment_key', PaymentMethod::Qris->value)->sum('revenue'), 2), 'type' => 'money'],
-            ],
+            'summary' => $summary,
             'chart' => [
                 'kind' => 'line',
                 'title' => 'Penjualan dan laba kotor',
